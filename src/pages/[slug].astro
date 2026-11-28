@@ -1,27 +1,30 @@
 ---
-import '@fontsource-variable/fraunces';
-import { getAllPages } from "@/lib/wp";
+import type { GetStaticPaths } from 'astro';
+import BlockRenderer from '@/components/BlockRenderer.astro';
+import Layout from '@/layouts/Layout.astro';
+import { getAllPages } from '@/lib/wp';
+import type { WPPage } from '@/types/wp';
 
-export async function getStaticPaths() {
-  const data = await getAllPages();
+export const getStaticPaths = (async () => {
+  const pages = await getAllPages();
 
-  return data.pages.nodes.map((page) => ({
-    params: { slug: page.slug },
-    props: { page },
-  }));
-}
+  // The front page is rendered by index.astro; don't duplicate it under its slug.
+  return pages
+    .filter((page) => !page.isFrontPage)
+    .map((page) => ({
+      params: { slug: page.slug },
+      props: { page },
+    }));
+}) satisfies GetStaticPaths;
 
-const { page } = Astro.props;
+const { page } = Astro.props as { page: WPPage };
 ---
-<html>
-  <head>
-		<link rel="stylesheet" href="/src/styles/global.css" />
-    <title>{page.seo?.title || page.title}</title>
-    <meta name="description" content={page.seo?.metaDesc} />
-    <link rel="canonical" href={page.seo?.canonical} />
-  </head>
-  <body>
-    <h1 set:html={page.title} />
-    <div set:html={page.content} />
-  </body>
-</html>
+
+<Layout
+  title={page.seo?.title || page.title}
+  description={page.seo?.metaDesc}
+  canonical={page.seo?.canonical}
+>
+  <h1 set:html={page.title} />
+  <BlockRenderer blocks={page.blocks} />
+</Layout>
