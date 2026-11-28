@@ -1,4 +1,4 @@
-import type { GalleryItem, WPImage, WPPage } from '@/types/wp';
+import type { GalleryItem, MenuItem, WPImage, WPPage } from '@/types/wp';
 import { GraphQLClient } from 'graphql-request';
 import { parseFooGallery } from './foogallery';
 
@@ -97,6 +97,60 @@ async function loadPages(): Promise<WPPage[]> {
 
   await resolveGalleries(pages);
   return pages;
+}
+
+// ---------------------------------------------------------------------------
+// Menus
+// ---------------------------------------------------------------------------
+
+interface WPMenuItemNode {
+  id: string;
+  parentId: string | null;
+  label: string;
+  url: string;
+}
+
+let menuCache: Promise<MenuItem[]> | undefined;
+
+/**
+ * The primary nav ("categorías", location PRIMARY) as a tree. Menu items come
+ * back flat and in menu order; `parentId` links them up. Fetched once per
+ * build (and per dev server run).
+ */
+export function getPrimaryMenu(): Promise<MenuItem[]> {
+  menuCache ??= loadPrimaryMenu().catch((error) => {
+    menuCache = undefined;
+    throw error;
+  });
+  return menuCache;
+}
+
+async function loadPrimaryMenu(): Promise<MenuItem[]> {
+  const nodes = await fetchAll<WPMenuItemNode>(
+    `
+      query PrimaryMenu($after: String) {
+        menuItems(first: 100, after: $after, where: { location: PRIMARY }) {
+          pageInfo { hasNextPage endCursor }
+          nodes { id parentId label url }
+        }
+      }
+    `,
+    (data) => data.menuItems,
+  );
+
+  const byId = new Map<string, MenuItem>();
+  const roots: MenuItem[] = [];
+
+  for (const node of nodes) {
+    byId.set(node.id, { label: node.label, href: toLocalPath(node.url), children: [] });
+  }
+  for (const node of nodes) {
+    const item = byId.get(node.id)!;
+    const parent = node.parentId ? byId.get(node.parentId) : undefined;
+    (parent ? parent.children : roots).push(item);
+  }
+
+  return roots;
 }
 
 // ---------------------------------------------------------------------------

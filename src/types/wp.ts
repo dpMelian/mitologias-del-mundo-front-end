@@ -21,6 +21,13 @@ export interface GalleryItem {
   image: WPImage | null;
 }
 
+/** A nav menu entry with root-relative `href` (via `toLocalPath`). */
+export interface MenuItem {
+  label: string;
+  href: string;
+  children: MenuItem[];
+}
+
 export interface WPBlock {
   name: string;
   originalContent: string | null;
