@@ -1,0 +1,33 @@
+---
+import type { Crumb } from '@/types/wp';
+
+interface Props {
+  crumbs: Crumb[];
+}
+
+const { crumbs } = Astro.props;
+---
+
+{
+  crumbs.length > 1 && (
+    <nav aria-label="Migas de pan" class="mb-4 text-sm">
+      <ol role="list" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground">
+        {crumbs.map((crumb, i) => (
+          <li class="flex items-center gap-2">
+            {i > 0 && (
+              <span aria-hidden="true" class="text-main">
+                /
+              </span>
+            )}
+            <a
+              href={crumb.href}
+              class="rounded-sm font-bold text-foreground underline decoration-main decoration-2 underline-offset-4 hover:bg-main hover:text-ink"
+            >
+              {crumb.label}
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  )
+}

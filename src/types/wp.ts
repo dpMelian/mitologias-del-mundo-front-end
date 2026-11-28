@@ -21,6 +21,34 @@ export interface GalleryItem {
   image: WPImage | null;
 }
 
+/** A post category. WordPress attaches these to pages on this site. */
+export interface WPCategory {
+  id: string;
+  name: string;
+  slug: string;
+  /** e.g. `/category/mitologia-griega/deidades-griegas/titanes/` */
+  uri: string;
+  parentId: string | null;
+  description: string | null;
+  /** URIs of the pages in this category (not its children), newest first. */
+  pageUris: string[];
+}
+
+/** A page summarised for listings (category archives). */
+export interface PageCard {
+  href: string;
+  /** HTML-encoded, as WordPress returns titles. */
+  title: string;
+  /** Plain text. */
+  excerpt: string;
+  image: WPImage | null;
+}
+
+export interface Crumb {
+  label: string;
+  href: string;
+}
+
 /** A nav menu entry with root-relative `href` (via `toLocalPath`). */
 export interface MenuItem {
   label: string;

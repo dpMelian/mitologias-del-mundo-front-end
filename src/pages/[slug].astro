@@ -3,7 +3,8 @@ import type { GetStaticPaths } from 'astro';
 import BlockRenderer from '@/components/BlockRenderer.astro';
 import PageTitle from '@/components/PageTitle.astro';
 import Layout from '@/layouts/Layout.astro';
-import { getAllPages } from '@/lib/wp';
+import { pageCrumbs } from '@/lib/archive';
+import { getAllCategories, getAllPages } from '@/lib/wp';
 import type { WPPage } from '@/types/wp';
 
 export const getStaticPaths = (async () => {
@@ -19,6 +20,7 @@ export const getStaticPaths = (async () => {
 }) satisfies GetStaticPaths;
 
 const { page } = Astro.props as { page: WPPage };
+const crumbs = pageCrumbs(page, await getAllCategories());
 ---
 
 <Layout
@@ -27,7 +29,7 @@ const { page } = Astro.props as { page: WPPage };
   canonical={page.seo?.canonical}
 >
   <article>
-    <PageTitle title={page.title} />
+    <PageTitle title={page.title} crumbs={crumbs} />
     <BlockRenderer blocks={page.blocks} />
   </article>
 </Layout>

@@ -210,6 +210,14 @@
     background-color: currentColor;
     mask: url('/logo.png') center / contain no-repeat;
   }
+
+  /* The phoenix alone, for image placeholders. Same masking trick. */
+  .phoenix-mark {
+    display: inline-block;
+    aspect-ratio: 1;
+    background-color: currentColor;
+    mask: url('/phoenix.png') center / contain no-repeat;
+  }
 }
 
 /*

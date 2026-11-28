@@ -1,0 +1,50 @@
+---
+import type { PageCard } from '@/types/wp';
+
+interface Props {
+  cards: PageCard[];
+}
+
+const { cards } = Astro.props;
+---
+
+<ul role="list" class="mx-auto grid max-w-wide gap-5 px-4 sm:px-6 md:grid-cols-2">
+  {
+    cards.map((card) => (
+      <li>
+        <a
+          href={card.href}
+          class="group flex h-full gap-4 overflow-hidden rounded-base border-2 border-border bg-secondary-background p-3 text-foreground no-underline shadow-shadow transition-all hover:translate-x-boxShadowX hover:translate-y-boxShadowY hover:shadow-none sm:p-4"
+        >
+          {card.image ? (
+            <img
+              src={card.image.src}
+              srcset={card.image.srcSet ?? undefined}
+              sizes="128px"
+              width={card.image.width ?? undefined}
+              height={card.image.height ?? undefined}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              class="size-24 shrink-0 rounded-base border-2 border-border object-cover sm:size-32"
+            />
+          ) : (
+            <div
+              class="grid size-24 shrink-0 place-items-center rounded-base border-2 border-border bg-main text-ink/70 sm:size-32"
+              aria-hidden="true"
+            >
+              <span class="phoenix-mark w-3/5" />
+            </div>
+          )}
+          <div class="min-w-0">
+            <h2
+              class="font-serif text-xl leading-tight font-heading underline decoration-main decoration-4 underline-offset-4 group-hover:decoration-foreground"
+              set:html={card.title}
+            />
+            {card.excerpt && <p class="mt-2 line-clamp-3 text-base leading-snug text-muted-foreground">{card.excerpt}</p>}
+          </div>
+        </a>
+      </li>
+    ))
+  }
+</ul>
