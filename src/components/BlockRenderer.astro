@@ -1,8 +1,8 @@
 ---
 import { rewriteInternalLinks } from '@/lib/wp';
+import { wpautop } from '@/lib/wpautop';
 import type { WPBlock } from '@/types/wp';
 import GalleryGrid from './GalleryGrid.astro';
-import { Button } from './ui/button';
 import { Separator } from './ui/separator';
 
 interface Props {
@@ -10,23 +10,66 @@ interface Props {
 }
 
 const { blocks } = Astro.props;
+
+/** Blocks with no renderer yet. Logged once per name so missing support is visible in dev. */
+const warned = new Set<string>();
+function unsupported(block: WPBlock) {
+  if (import.meta.env.DEV && !warned.has(block.name)) {
+    warned.add(block.name);
+    console.warn(`[BlockRenderer] No renderer for "${block.name}"; it is skipped.`);
+  }
+  return null;
+}
+
+/**
+ * Block HTML is injected without a wrapper element so sibling relationships
+ * match the live site, e.g. the `core/html` collapsible on /maat/, whose script
+ * toggles the button's `nextElementSibling`.
+ */
+const html = (content: string | null | undefined) => rewriteInternalLinks(content);
 ---
 
-{blocks.map((block) => {
-  switch (block.name) {
-    case 'core/button':
-      return <Button />;
-    case 'core/separator':
-      return <Separator />;
-    case 'core/paragraph':
-    case 'core/heading':
-    case 'core/image':
-      return <div set:html={rewriteInternalLinks(block.originalContent)} />;
-    case 'core/list':
-      return <div set:html={rewriteInternalLinks(block.dynamicContent)} />;
-    case 'fooplugins/foogallery':
-      return <GalleryGrid items={block.gallery ?? []} />;
-    default:
-      return null;
+<div class="wp-content">
+  {
+    blocks.map((block) => {
+      switch (block.name) {
+        // Static blocks: the saved markup is the final markup.
+        case 'core/paragraph':
+        case 'core/heading':
+        case 'core/image':
+        case 'core/quote':
+        case 'core/verse':
+        case 'core/table':
+        case 'core/spacer':
+        // Custom HTML: tables of contents, the /maat/ collapsible and its script,
+        // and hand-written JSON-LD. Passed through as-is.
+        case 'core/html':
+          return <Fragment set:html={html(block.originalContent)} />;
+
+        // Blocks whose final markup comes from PHP rendering.
+        case 'core/list':
+        case 'complianz/document':
+          return <Fragment set:html={html(block.dynamicContent)} />;
+
+        case 'core/gallery':
+          return <Fragment set:html={html(block.dynamicContent ?? block.originalContent)} />;
+
+        // Classic-editor content has no <p> tags.
+        case 'core/freeform':
+          return <Fragment set:html={html(wpautop(block.originalContent))} />;
+
+        case 'core/separator':
+          return <Separator className="my-8" />;
+
+        case 'fooplugins/foogallery':
+          return <GalleryGrid items={block.gallery ?? []} />;
+
+        // The only shortcode is the Contact Form 7 form on /contacto/, which
+        // needs its own front-end implementation.
+        case 'core/shortcode':
+        default:
+          return unsupported(block);
+      }
+    })
   }
-})}
+</div>

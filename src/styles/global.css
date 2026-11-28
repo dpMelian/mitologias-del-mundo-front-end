@@ -183,3 +183,73 @@
     @apply bg-background text-foreground;
   }
 }
+/*
+ * WordPress block markup injected with set:html. Structural rules only: the
+ * typography and neobrutalist styling come with the design pass.
+ */
+@layer components {
+  /* Spacer blocks carry an inline height; keep them out of the text flow. */
+  .wp-content .wp-block-spacer {
+    clear: both;
+  }
+
+  .wp-content blockquote {
+    @apply my-6 border-l-4 border-foreground pl-4 italic;
+  }
+  .wp-content blockquote cite {
+    @apply mt-2 block text-sm not-italic;
+  }
+
+  /* Verse is a <pre> holding prose: keep line breaks, use the body font, allow wrapping. */
+  .wp-content .wp-block-verse {
+    @apply my-6 font-serif;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+  }
+
+  .wp-content .wp-block-table {
+    @apply my-6 overflow-x-auto;
+  }
+  .wp-content .wp-block-table table {
+    @apply w-full border-collapse;
+  }
+  .wp-content .wp-block-table td,
+  .wp-content .wp-block-table th {
+    @apply border-2 border-foreground px-3 py-2 text-left align-top;
+  }
+
+  .wp-content .wp-block-gallery .blocks-gallery-grid {
+    @apply my-6 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2;
+  }
+  .wp-content .wp-block-gallery img {
+    @apply h-auto w-full;
+  }
+  .wp-content .wp-block-gallery.is-cropped img {
+    @apply aspect-[4/3] object-cover;
+  }
+  .wp-content .blocks-gallery-item__caption {
+    @apply mt-1 text-sm;
+  }
+
+  /* Hand-written table of contents (core/html) on the mythology hub pages. */
+  .wp-content .tabladecontenidos {
+    @apply my-6 border-2 border-dashed border-foreground p-4;
+  }
+  .wp-content .titulo-tabla {
+    @apply m-0 font-serif text-2xl font-heading;
+  }
+  .wp-content .tabladecontenidos ol {
+    @apply list-decimal pl-6;
+  }
+
+  /*
+   * Collapsible on /maat/ (core/html): the list after the button starts hidden,
+   * and the page's own inline script toggles its display.
+   */
+  .wp-content .collapsible {
+    @apply my-4 cursor-pointer border-2 border-foreground px-4 py-2 font-heading;
+  }
+  .wp-content .collapsible + .content {
+    display: none;
+  }
+}
