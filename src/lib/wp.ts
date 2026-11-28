@@ -1,6 +1,7 @@
 import type { GalleryItem, MenuItem, WPImage, WPPage } from '@/types/wp';
 import { GraphQLClient } from 'graphql-request';
 import { parseFooGallery } from './foogallery';
+import { attachmentIds, enhanceImages } from './images';
 
 const WP_DOMAIN: string = import.meta.env.WP_DOMAIN;
 
@@ -95,7 +96,7 @@ async function loadPages(): Promise<WPPage[]> {
     (data) => data.pages,
   );
 
-  await resolveGalleries(pages);
+  await Promise.all([resolveGalleries(pages), resolveImages(pages)]);
   return pages;
 }
 
@@ -161,6 +162,8 @@ interface WPMediaNode {
   databaseId: number;
   sourceUrl: string;
   srcSet: string | null;
+  /** srcset anchored on the LARGE size, which is what content images use. */
+  contentSrcSet: string | null;
   altText: string | null;
   mediaDetails: { width: number | null; height: number | null } | null;
 }
@@ -179,6 +182,7 @@ async function getMediaItems(ids: number[]): Promise<Map<number, WPMediaNode>> {
               databaseId
               sourceUrl
               srcSet(size: MEDIUM_LARGE)
+              contentSrcSet: srcSet(size: LARGE)
               altText
               mediaDetails { width height }
             }
@@ -231,6 +235,42 @@ async function resolveGalleries(pages: WPPage[]): Promise<void> {
 
       return { href, label: titleByUri.get(href) ?? item.caption, image };
     });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Content images
+// ---------------------------------------------------------------------------
+
+/**
+ * Adds srcset/sizes, intrinsic width/height and lazy loading to `core/image`
+ * blocks (see `lib/images.ts`). The first image on each page stays eager
+ * because it may be the largest contentful paint.
+ */
+async function resolveImages(pages: WPPage[]): Promise<void> {
+  const imageBlocks = (page: WPPage) => page.blocks.filter((block) => block.name === 'core/image');
+  const ids = [...new Set(pages.flatMap((page) => imageBlocks(page).flatMap((b) => attachmentIds(b.originalContent))))];
+  if (ids.length === 0) return;
+
+  const nodes = await getMediaItems(ids);
+  const media = new Map(
+    [...nodes].map(([id, node]) => [
+      id,
+      {
+        sourceUrl: node.sourceUrl,
+        srcSet: node.contentSrcSet,
+        width: node.mediaDetails?.width ?? null,
+        height: node.mediaDetails?.height ?? null,
+      },
+    ]),
+  );
+
+  for (const page of pages) {
+    let seen = 0;
+    const isFirst = () => seen++ === 0;
+    for (const block of imageBlocks(page)) {
+      if (block.originalContent) block.originalContent = enhanceImages(block.originalContent, media, isFirst);
+    }
   }
 }
 
