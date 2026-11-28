@@ -1,0 +1,50 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project
+
+Headless front end for the "Mitologías del Mundo" site (https://mitologiasdelmundo.com): an Astro 5 static site that pulls page content from a WordPress backend over WPGraphQL. Site content is in Spanish.
+
+The main idea of this project is to have more control over the design of "Mitologías del Mundo" which currently uses a WordPress theme
+
+## Commands
+
+- `npm run dev`: dev server at `localhost:4321`
+- `npm run build`: static build to `./dist/`
+- `npm run preview`: serve the built site
+- `npx astro check`: type-check `.astro`/`.ts` files. It needs `@astrojs/check`, which is not installed yet.
+- `npx shadcn@latest add <component>`: add a shadcn/ui component (config in `components.json`)
+
+There are no lint or test scripts.
+
+## Environment
+
+`.env` must define `WP_DOMAIN`, the WordPress origin with no trailing slash. The GraphQL endpoint is `${WP_DOMAIN}/graphql`. Data is fetched at build time and in dev, so both fail without a reachable WordPress instance.
+
+## Architecture
+
+**Data flow:** WordPress (WPGraphQL plus a blocks plugin that exposes `blocks { name originalContent dynamicContent }`) → `graphql-request` → Astro pages at build time. The site uses SSG only: no adapter, no server endpoints.
+
+- [src/lib/wp.ts](src/lib/wp.ts) is the only place that talks to WordPress. It contains:
+  - `getAllPages()`, which follows the pagination cursor through all pages. WPGraphQL silently caps `first` at 100, so never fetch in a single request. There are about 118 pages, all with flat URIs (`/slug/`).
+  - `getFrontPage()`.
+  - `rewriteInternalLinks()`, which turns absolute `https://mitologiasdelmundo.com/...` hrefs into root-relative ones but leaves `/wp-content/` and `/wp-includes/` assets on WordPress. Run all WordPress HTML through it before `set:html`.
+- [src/types/wp.ts](src/types/wp.ts) defines `WPPage` and `WPBlock`. `seo` is typed but not queried yet; it would need Yoast/WPGraphQL SEO.
+- [src/pages/[slug].astro](src/pages/[slug].astro) generates one route per page slug and skips the page where `isFrontPage` is true. [src/pages/index.astro](src/pages/index.astro) renders the front page.
+- [src/layouts/Layout.astro](src/layouts/Layout.astro) is the shared HTML shell. It sets `lang="es"`, loads the font and global CSS, and renders Header, `<main>` and Footer. Pages pass `title`, `description` and `canonical`.
+- [src/components/BlockRenderer.astro](src/components/BlockRenderer.astro) is the core of the rendering. It maps Gutenberg block names to output. Most blocks inject the WordPress HTML with `set:html`: `originalContent` for static blocks, `dynamicContent` for server-rendered ones. Unknown blocks render nothing. **To support a new Gutenberg block, add a `case` here.**
+- Block usage across all pages, roughly from most to least common: paragraph, heading, image, list, `fooplugins/foogallery` (30), spacer, separator, html, quote, verse, shortcode, gallery, and `complianz/document` (privacy policy). FooGallery's `dynamicContent` depends on its own JavaScript (images carry `data-src-fg` with a blank SVG `src`), so render it by parsing out each tile's link, image and caption instead of passing the HTML through.
+- The primary nav menu is available through WPGraphQL as `menus` (name "categorías", location `PRIMARY`).
+
+**UI stack:** Tailwind v4 through the `@tailwindcss/vite` plugin. There is no `tailwind.config`, and the theme lives in [src/styles/global.css](src/styles/global.css) (`@theme` plus CSS variables). shadcn/ui ("new-york" style) React components live in `src/components/ui/`, and the theme tokens (`--main`, `--shadow`, `--secondary-background`) follow a neobrutalism-style palette. Fraunces Variable is imported per page and exposed as `font-serif`. Dark mode uses a `.dark` class. The `@/*` path alias maps to `src/*`.
+
+React components used in `.astro` files are rendered as static HTML with no `client:*` directive. Add one if a component needs interactivity.
+
+Neobrutalism is the main style of this redesign with a focus on readability as the site is mainly an informational website. Examples of what I am looking for are:
+
+- https://www.nhs.uk/
+- https://fireship.dev/
+- https://lastbook.org/
+
+**Considerations** The current site uses AdSense and it is absolutely necessary that this feature remains in the redesign. The site uses several WordPress plugins, the most important one being FooGallery as it serves as the main way to interconnect pages. Explore the existing site as much as necessary.
