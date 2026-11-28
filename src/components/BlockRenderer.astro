@@ -3,7 +3,6 @@ import { rewriteInternalLinks } from '@/lib/wp';
 import { wpautop } from '@/lib/wpautop';
 import type { WPBlock } from '@/types/wp';
 import GalleryGrid from './GalleryGrid.astro';
-import { Separator } from './ui/separator';
 
 interface Props {
   blocks: WPBlock[];
@@ -41,6 +40,7 @@ const html = (content: string | null | undefined) => rewriteInternalLinks(conten
         case 'core/verse':
         case 'core/table':
         case 'core/spacer':
+        case 'core/separator':
         // Custom HTML: tables of contents, the /maat/ collapsible and its script,
         // and hand-written JSON-LD. Passed through as-is.
         case 'core/html':
@@ -57,9 +57,6 @@ const html = (content: string | null | undefined) => rewriteInternalLinks(conten
         // Classic-editor content has no <p> tags.
         case 'core/freeform':
           return <Fragment set:html={html(wpautop(block.originalContent))} />;
-
-        case 'core/separator':
-          return <Separator className="my-8" />;
 
         case 'fooplugins/foogallery':
           return <GalleryGrid items={block.gallery ?? []} />;

@@ -2,93 +2,84 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@theme {
-  --font-serif: 'Fraunces Variable', 'serif';
-}
-
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Design tokens. Neobrutalism tuned for long-form reading: warm paper
+ * background, near-black ink for text and borders, hard offset shadows, and a
+ * single gold accent (`--main`). Links use a distinct blue so they stay
+ * recognisable inside dense paragraphs.
+ */
 :root {
-  --background: oklch(1 0 0);
-  --secondary-background: oklch(100% 0 0);
-  --foreground: oklch(0.145 0 0);
-  --main-foreground: oklch(0% 0 0);
-  --main: oklch(67.47% 0.1726 259.49);
-  --border: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --ink: oklch(0.2 0.02 265);
+  --paper: oklch(0.975 0.014 85);
+
+  --background: var(--paper);
+  --secondary-background: oklch(1 0 0);
+  --foreground: var(--ink);
+  --main: oklch(0.84 0.15 82);
+  --main-foreground: var(--ink);
+  --border: var(--ink);
+  --ring: var(--ink);
   --overlay: oklch(0% 0 0 / 0.8);
   --shadow: 4px 4px 0px 0px var(--border);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --chart-active-dot: #000;
-  --radius: 0.625rem;
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --link: oklch(0.43 0.15 258);
+  --link-visited: oklch(0.4 0.14 310);
+
+  /* shadcn defaults, mapped onto the palette above. */
+  --radius: 0.375rem;
+  --card: var(--secondary-background);
+  --card-foreground: var(--foreground);
+  --popover: var(--secondary-background);
+  --popover-foreground: var(--foreground);
+  --primary: var(--ink);
+  --primary-foreground: var(--paper);
+  --secondary: oklch(0.93 0.025 85);
+  --secondary-foreground: var(--ink);
+  --muted: oklch(0.93 0.025 85);
+  --muted-foreground: oklch(0.42 0.02 265);
+  --accent: var(--main);
+  --accent-foreground: var(--ink);
   --destructive: oklch(0.577 0.245 27.325);
-  --input: oklch(0.922 0 0);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --input: var(--ink);
+
+  /* Reading measure for article text, and the wider track for galleries. */
+  --measure: 42rem;
+  --wide: 64rem;
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --secondary-background: oklch(23.93% 0 0);
-  --foreground: oklch(0.985 0 0);
-  --main-foreground: oklch(0% 0 0);
-  --main: oklch(67.47% 0.1726 259.49);
-  --border: oklch(1 0 0 / 10%);
-  --ring: oklch(0.556 0 0);
+  --background: oklch(0.19 0.015 265);
+  --secondary-background: oklch(0.25 0.02 265);
+  --foreground: oklch(0.95 0.01 85);
+  --main: oklch(0.82 0.15 82);
+  --main-foreground: var(--ink);
+  --border: oklch(0 0 0);
+  --ring: oklch(0.95 0.01 85);
   --shadow: 4px 4px 0px 0px var(--border);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --chart-active-dot: #fff;
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --input: oklch(1 0 0 / 15%);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --link: oklch(0.78 0.11 250);
+  --link-visited: oklch(0.78 0.1 310);
+  --card: var(--secondary-background);
+  --card-foreground: var(--foreground);
+  --popover: var(--secondary-background);
+  --popover-foreground: var(--foreground);
+  --primary: var(--foreground);
+  --primary-foreground: var(--background);
+  --secondary: oklch(0.27 0.02 265);
+  --secondary-foreground: var(--foreground);
+  --muted: oklch(0.27 0.02 265);
+  --muted-foreground: oklch(0.75 0.02 85);
+  --input: oklch(0.95 0.01 85);
+}
+
+@theme {
+  --font-sans: 'Atkinson Hyperlegible Next Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Fraunces Variable', ui-serif, Georgia, serif;
 }
 
 @theme inline {
+  --color-ink: var(--ink);
+  --color-paper: var(--paper);
   --color-main: var(--main);
   --color-background: var(--background);
   --color-secondary-background: var(--secondary-background);
@@ -97,28 +88,19 @@
   --color-border: var(--border);
   --color-overlay: var(--overlay);
   --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
+  --color-link: var(--link);
 
   --spacing-boxShadowX: 4px;
   --spacing-boxShadowY: 4px;
   --spacing-reverseBoxShadowX: -4px;
   --spacing-reverseBoxShadowY: -4px;
-  --radius-base: 5px;
+  --spacing-measure: var(--measure);
+  --spacing-wide: var(--wide);
+  --radius-base: 6px;
   --shadow-shadow: var(--shadow);
-  --font-weight-base: 500;
+  --font-weight-base: 400;
   --font-weight-heading: 700;
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
+
   --color-input: var(--input);
   --color-destructive: var(--destructive);
   --color-accent-foreground: var(--accent-foreground);
@@ -133,68 +115,198 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
   --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
-  --radius-3xl: calc(var(--radius) + 12px);
-  --radius-4xl: calc(var(--radius) + 16px);
 }
 
 @layer base {
+  * {
+    @apply border-border outline-ring;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 1.5rem;
+  }
+
   body {
-    @apply text-foreground font-base bg-background;
-    @apply bg-background text-foreground;
+    @apply bg-background font-sans font-base text-foreground antialiased;
+    font-size: 1.125rem;
+    line-height: 1.7;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-serif font-heading;
+    line-height: 1.2;
+    text-wrap: balance;
+    /* Fraunces' optical sizing and a touch less "wonk" for display sizes. */
+    font-variation-settings: 'SOFT' 50, 'WONK' 0;
   }
 
   h1 {
-    @apply font-heading;
-    @apply font-serif;
-    font-size: var(--text-4xl);
+    font-size: clamp(2.25rem, 1.6rem + 2.6vw, 3.5rem);
+    letter-spacing: -0.01em;
   }
-
   h2 {
-    @apply font-heading;
-    @apply font-serif;
-    font-size: var(--text-2xl);
+    font-size: clamp(1.75rem, 1.45rem + 1.2vw, 2.25rem);
   }
-  
   h3 {
-    @apply font-heading;
-    @apply font-serif;
-    font-size: var(--text-xl);
+    font-size: clamp(1.375rem, 1.25rem + 0.5vw, 1.625rem);
   }
-  
-  h4, h5, h6{
-    @apply font-heading;
-    @apply font-serif;
+  h4 {
+    font-size: 1.25rem;
   }
-  * {
-    @apply border-border outline-ring/50;
+
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--main);
+    color: var(--ink);
   }
 }
 
-@layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
-  body {
-    @apply bg-background text-foreground;
-  }
-}
 /*
- * WordPress block markup injected with set:html. Structural rules only: the
- * typography and neobrutalist styling come with the design pass.
+ * WordPress block markup injected with set:html into `.wp-content`. Every
+ * block is a direct child (no wrappers), so the layout rules target `> *`.
  */
 @layer components {
+  /* Layout: text at a readable measure, galleries and tables wider. */
+  .wp-content {
+    @apply px-4 sm:px-6;
+  }
+  .wp-content > * {
+    max-width: var(--measure);
+    margin-inline: auto;
+  }
+  .wp-content > :is(.gallery-grid, .wp-block-table, .wp-block-gallery) {
+    max-width: var(--wide);
+  }
+
+  /* Vertical rhythm. Margins collapse in normal flow, so siblings never double up. */
+  .wp-content > :is(p, ul, ol, figure, blockquote, pre, table, .wp-block-image, .wp-block-table) {
+    margin-block: 1.25em;
+  }
+  .wp-content > .gallery-grid {
+    margin-block: 2rem 2.5rem;
+  }
+  .wp-content > h2 {
+    margin-block: 2.25em 0.6em;
+  }
+  .wp-content > h3 {
+    margin-block: 1.9em 0.5em;
+  }
+  .wp-content > :is(h4, h5, h6) {
+    margin-block: 1.6em 0.4em;
+  }
+  .wp-content > :first-child {
+    margin-top: 0;
+  }
+
+  /* Links: always underlined, distinct colour, gold highlight on hover. */
+  .wp-content a:not(.gallery-card) {
+    color: var(--link);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+    transition: background-color 120ms, color 120ms;
+  }
+  .wp-content a:not(.gallery-card):visited {
+    color: var(--link-visited);
+  }
+  .wp-content a:not(.gallery-card):hover {
+    background: var(--main);
+    color: var(--ink);
+    text-decoration-thickness: 2px;
+  }
+
+  .wp-content :is(h2, h3, h4) a {
+    color: inherit;
+  }
+
+  .wp-content strong,
+  .wp-content b {
+    font-weight: 700;
+  }
+
+  /* Lists (prose only: components like the gallery grid opt out with role="list"). */
+  .wp-content ul:not([role='list']) {
+    @apply list-disc pl-6;
+  }
+  .wp-content ol:not([role='list']) {
+    @apply list-decimal pl-6;
+  }
+  .wp-content :is(ul, ol):not([role='list']) > li {
+    @apply my-1.5 pl-1;
+  }
+  .wp-content li::marker {
+    color: var(--muted-foreground);
+  }
+  .wp-content li > :is(ul, ol) {
+    @apply my-1.5;
+  }
+
+  /* Images */
+  .wp-content img {
+    max-width: 100%;
+    height: auto;
+  }
+  /* Images are inline, so text-align centres them (and their captions). */
+  .wp-content .wp-block-image {
+    text-align: center;
+  }
+  .wp-content .wp-block-image figure {
+    margin: 0;
+  }
+  .wp-content .wp-block-image img {
+    @apply inline-block rounded-base border-2 border-border align-middle;
+  }
+  .wp-content figcaption {
+    @apply mt-2 text-sm leading-snug text-muted-foreground;
+  }
+  @media (min-width: 640px) {
+    /* :is() takes its most specific argument, so this beats the figure reset above. */
+    .wp-content :is(.alignright, .wp-block-image .alignright) {
+      float: right;
+      max-width: 45%;
+      margin: 0.25em 0 1em 1.5em;
+    }
+    .wp-content :is(.alignleft, .wp-block-image .alignleft) {
+      float: left;
+      max-width: 45%;
+      margin: 0.25em 1.5em 1em 0;
+    }
+  }
+  .wp-content > :is(h2, h3, .wp-block-separator, .gallery-grid, .tabladecontenidos) {
+    clear: both;
+  }
+
   /* Spacer blocks carry an inline height; keep them out of the text flow. */
   .wp-content .wp-block-spacer {
     clear: both;
   }
 
+  .wp-content .wp-block-separator {
+    @apply my-12 border-0 border-t-2 border-dashed border-border;
+    opacity: 1;
+  }
+
   .wp-content blockquote {
-    @apply my-6 border-l-4 border-foreground pl-4 italic;
+    @apply rounded-base border-2 border-border bg-secondary-background px-5 py-4 shadow-shadow;
+    border-left-width: 8px;
+    border-left-color: var(--main);
+  }
+  .wp-content blockquote p {
+    @apply my-2 font-serif text-xl italic;
   }
   .wp-content blockquote cite {
     @apply mt-2 block text-sm not-italic;
@@ -202,27 +314,33 @@
 
   /* Verse is a <pre> holding prose: keep line breaks, use the body font, allow wrapping. */
   .wp-content .wp-block-verse {
-    @apply my-6 font-serif;
+    @apply border-l-4 border-main pl-5 font-serif text-lg italic;
     white-space: pre-wrap;
     overflow-wrap: break-word;
   }
 
   .wp-content .wp-block-table {
-    @apply my-6 overflow-x-auto;
+    @apply overflow-x-auto rounded-base border-2 border-border bg-secondary-background shadow-shadow;
   }
   .wp-content .wp-block-table table {
-    @apply w-full border-collapse;
+    @apply w-full border-collapse text-base;
   }
   .wp-content .wp-block-table td,
   .wp-content .wp-block-table th {
-    @apply border-2 border-foreground px-3 py-2 text-left align-top;
+    @apply border-b-2 border-border px-3 py-2 text-left align-top;
+  }
+  .wp-content .wp-block-table tr:last-child td {
+    border-bottom: 0;
+  }
+  .wp-content .wp-block-table :is(thead th, tr:first-child td) {
+    @apply bg-main font-bold;
   }
 
   .wp-content .wp-block-gallery .blocks-gallery-grid {
     @apply my-6 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2;
   }
   .wp-content .wp-block-gallery img {
-    @apply h-auto w-full;
+    @apply h-auto w-full rounded-base border-2 border-border;
   }
   .wp-content .wp-block-gallery.is-cropped img {
     @apply aspect-[4/3] object-cover;
@@ -233,13 +351,16 @@
 
   /* Hand-written table of contents (core/html) on the mythology hub pages. */
   .wp-content .tabladecontenidos {
-    @apply my-6 border-2 border-dashed border-foreground p-4;
+    @apply my-8 rounded-base border-2 border-border bg-secondary-background p-5 shadow-shadow;
   }
   .wp-content .titulo-tabla {
-    @apply m-0 font-serif text-2xl font-heading;
+    @apply m-0 mb-2 font-serif text-xl font-heading;
   }
-  .wp-content .tabladecontenidos ol {
-    @apply list-decimal pl-6;
+  .wp-content .tabladecontenidos :is(ol, ul) {
+    @apply my-0;
+  }
+  .wp-content .tabladecontenidos li {
+    @apply my-1;
   }
 
   /*
@@ -247,7 +368,7 @@
    * and the page's own inline script toggles its display.
    */
   .wp-content .collapsible {
-    @apply my-4 cursor-pointer border-2 border-foreground px-4 py-2 font-heading;
+    @apply my-4 block w-full cursor-pointer rounded-base border-2 border-border bg-main px-4 py-2 text-left font-heading shadow-shadow transition-all hover:translate-x-boxShadowX hover:translate-y-boxShadowY hover:shadow-none;
   }
   .wp-content .collapsible + .content {
     display: none;

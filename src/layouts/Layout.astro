@@ -1,4 +1,5 @@
 ---
+import '@fontsource-variable/atkinson-hyperlegible-next/index.css';
 import '@fontsource-variable/fraunces/index.css';
 import '@/styles/global.css';
 import Footer from '@/components/Footer.astro';
@@ -21,13 +22,15 @@ const { title, description, canonical } = Astro.props;
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" href="/favicon.ico" />
     <meta name="generator" content={Astro.generator} />
+    <meta name="theme-color" content="#f1c43a" />
+    <script is:inline>document.documentElement.classList.add('js');</script>
     <title>{title}</title>
     {description && <meta name="description" content={description} />}
     {canonical && <link rel="canonical" href={canonical} />}
   </head>
   <body>
     <Header />
-    <main>
+    <main id="contenido" tabindex="-1" class="outline-none">
       <slot />
     </main>
     <Footer />

@@ -1,0 +1,15 @@
+---
+interface Props {
+  /** HTML-encoded title as WordPress returns it. */
+  title: string;
+}
+
+const { title } = Astro.props;
+---
+
+<header class="px-4 pt-10 pb-8 sm:px-6 sm:pt-14 sm:pb-10">
+  <div class="mx-auto max-w-measure">
+    <h1 set:html={title} />
+    <div class="mt-5 h-3 w-24 rounded-full border-2 border-border bg-main" aria-hidden="true"></div>
+  </div>
+</header>

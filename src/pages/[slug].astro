@@ -1,6 +1,7 @@
 ---
 import type { GetStaticPaths } from 'astro';
 import BlockRenderer from '@/components/BlockRenderer.astro';
+import PageTitle from '@/components/PageTitle.astro';
 import Layout from '@/layouts/Layout.astro';
 import { getAllPages } from '@/lib/wp';
 import type { WPPage } from '@/types/wp';
@@ -25,6 +26,8 @@ const { page } = Astro.props as { page: WPPage };
   description={page.seo?.metaDesc}
   canonical={page.seo?.canonical}
 >
-  <h1 set:html={page.title} />
-  <BlockRenderer blocks={page.blocks} />
+  <article>
+    <PageTitle title={page.title} />
+    <BlockRenderer blocks={page.blocks} />
+  </article>
 </Layout>
