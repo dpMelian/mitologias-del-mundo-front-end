@@ -10,7 +10,10 @@ const isCurrent = (item: MenuItem) => item.href === current;
 const containsCurrent = (item: MenuItem): boolean =>
   isCurrent(item) || item.children.some(containsCurrent);
 
-/** "Más..." entries repeat their parent's link; show them as a "see all" link instead. */
+/**
+ * "Más..." entries repeat their parent's link; show them as a "see all" link
+ * instead. "Ver más" repeats in every column, so a hidden suffix names the section.
+ */
 const isMore = (item: MenuItem) => /^más/i.test(item.label.trim());
 
 /** Plain links (Sobre nosotros, Contacto) sit at the right end of the desktop bar. */
@@ -57,7 +60,7 @@ const firstPlainLink = menu.findIndex((item) => item.children.length === 0);
     </div>
   </div>
 
-  <nav id="site-nav" class="site-nav bg-chrome text-chrome-foreground" aria-label="Principal">
+  <nav id="site-nav" class="site-nav on-chrome bg-chrome text-chrome-foreground" aria-label="Principal">
     <ul class="relative mx-auto flex max-w-wide flex-col px-4 py-2 sm:px-6 lg:flex-row lg:items-center lg:py-0" role="list">
       {
         menu.map((top, i) =>
@@ -77,7 +80,7 @@ const firstPlainLink = menu.findIndex((item) => item.children.length === 0);
 
                 <div class="nav-panel">
                   <a href={top.href} class="nav-panel-all" aria-current={isCurrent(top) ? 'page' : undefined}>
-                    Todo sobre la {top.label.toLowerCase()} →
+                    Todo sobre la {top.label.toLowerCase()} <span aria-hidden="true">→</span>
                   </a>
                   <ul class="nav-panel-grid" role="list">
                     {top.children.map((section) => (
@@ -94,7 +97,7 @@ const firstPlainLink = menu.findIndex((item) => item.children.length === 0);
                                   class:list={['nav-link', { 'nav-more': isMore(link) }]}
                                   aria-current={isCurrent(link) ? 'page' : undefined}
                                 >
-                                  {isMore(link) ? `Ver más →` : link.label}
+                                  {isMore(link) ? <>Ver más<span class="sr-only">: {section.label}</span> <span aria-hidden="true">→</span></> : link.label}
                                 </a>
                                 {link.children.length > 0 && (
                                   <ul class="nav-sublist" role="list">
@@ -105,7 +108,7 @@ const firstPlainLink = menu.findIndex((item) => item.children.length === 0);
                                           class:list={['nav-link', { 'nav-more': isMore(sub) }]}
                                           aria-current={isCurrent(sub) ? 'page' : undefined}
                                         >
-                                          {isMore(sub) ? `Ver más →` : sub.label}
+                                          {isMore(sub) ? <>Ver más<span class="sr-only">: {link.label}</span> <span aria-hidden="true">→</span></> : sub.label}
                                         </a>
                                       </li>
                                     ))}
@@ -162,6 +165,8 @@ const firstPlainLink = menu.findIndex((item) => item.children.length === 0);
   }
   .nav-panel-grid {
     @apply grid gap-x-6 gap-y-4 rounded-base bg-secondary-background p-4 sm:grid-cols-2;
+    /* Light panel on the dark bar: back to the surface focus ring. */
+    --ring: var(--ring-surface);
   }
   .nav-section {
     @apply font-serif text-lg font-heading text-foreground underline decoration-main decoration-4 underline-offset-4 hover:bg-main hover:text-ink;
@@ -188,6 +193,7 @@ const firstPlainLink = menu.findIndex((item) => item.children.length === 0);
     }
     /* Desktop: each group opens a full-width panel below the nav bar. */
     .nav-panel {
+      --ring: var(--ring-surface);
       @apply absolute inset-x-4 top-full z-40 mt-1 rounded-base border-2 border-border bg-secondary-background p-5 shadow-[6px_6px_0_0_var(--border)] sm:inset-x-6;
     }
     .nav-panel-all {
@@ -217,7 +223,10 @@ const firstPlainLink = menu.findIndex((item) => item.children.length === 0);
   const systemDark = matchMedia('(prefers-color-scheme: dark)');
 
   const applyTheme = (dark: boolean) => {
+    // Switch instantly: fading every colour at once reads as a glitch.
+    root.classList.add('theme-switching');
     root.classList.toggle('dark', dark);
+    requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switching')));
     themeToggle?.setAttribute('aria-pressed', String(dark));
     themeColor?.setAttribute('content', dark ? '#1f242e' : '#fbc044');
   };
@@ -268,12 +277,23 @@ const firstPlainLink = menu.findIndex((item) => item.children.length === 0);
     if (!nav?.contains(event.target as Node)) closeAll();
   });
 
+  // A panel left open after focus moves on would cover the focused element (WCAG 2.4.11).
+  for (const group of groups) {
+    group.addEventListener('focusout', (event) => {
+      const next = event.relatedTarget as Node | null;
+      if (next && !group.contains(next)) group.open = false;
+    });
+  }
+
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
     const open = groups.find((group) => group.open);
     if (open) {
       open.open = false;
       open.querySelector('summary')?.focus();
+    } else if (toggle?.getAttribute('aria-expanded') === 'true' && nav?.contains(document.activeElement)) {
+      toggle.click();
+      toggle.focus();
     }
   });
 </script>

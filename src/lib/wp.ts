@@ -362,6 +362,15 @@ export function toLocalPath(url: string): string {
   return normalized + suffix;
 }
 
+/**
+ * True for http(s) URLs on another site. Absolute URLs to this site's own
+ * WordPress assets (full-size images in wp-content) count as internal.
+ */
+export function isExternalUrl(url: string): boolean {
+  if (!/^https?:\/\//i.test(url)) return false;
+  return !SITE_ORIGINS.some((o) => url.startsWith(o) && (url.length === o.length || /^[/?#]/.test(url[o.length])));
+}
+
 /** Applies `toLocalPath` to every `href` in a chunk of WordPress HTML. */
 export function rewriteInternalLinks(html: string | null | undefined): string {
   if (!html) return '';

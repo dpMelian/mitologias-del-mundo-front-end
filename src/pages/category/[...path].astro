@@ -51,7 +51,10 @@ const cards = pageCards(category.pageUris, pages);
                   class="press inline-flex items-center gap-2 rounded-base bg-main px-3 py-1.5 font-semibold text-ink no-underline"
                 >
                   {child.name}
-                  <span class="text-sm font-normal tabular-nums opacity-70">{child.pageUris.length}</span>
+                  <span class="text-sm font-normal tabular-nums opacity-70">
+                    {child.pageUris.length}
+                    <span class="sr-only">{child.pageUris.length === 1 ? 'artículo' : 'artículos'}</span>
+                  </span>
                 </a>
               </li>
             ))}

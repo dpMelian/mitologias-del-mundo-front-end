@@ -21,6 +21,8 @@
   --main-foreground: var(--ink);
   --border: var(--ink);
   --ring: var(--ink);
+  /* Focus ring on surfaces, kept so dark chrome can override --ring and panels can restore it. */
+  --ring-surface: var(--ink);
   --overlay: oklch(0% 0 0 / 0.8);
   --shadow: 4px 4px 0px 0px var(--border);
   --link: oklch(0.43 0.15 258);
@@ -72,6 +74,7 @@
   --main-foreground: var(--ink);
   --border: oklch(0.08 0.01 265);
   --ring: var(--main);
+  --ring-surface: var(--main);
   --shadow: 4px 4px 0px 0px var(--border);
   --link: oklch(0.8 0.1 245);
   --link-visited: oklch(0.8 0.09 310);
@@ -197,6 +200,35 @@
     outline-offset: 3px;
   }
 
+  /*
+   * An ink ring vanishes on the ink nav bar and footer: use gold there.
+   * Light panels inside them (the mega menu) restore the surface ring.
+   */
+  .on-chrome {
+    --ring: var(--main);
+  }
+  .on-surface {
+    --ring: var(--ring-surface);
+  }
+
+  /* Set for one frame while the theme switches, so colours don't fade. */
+  .theme-switching *,
+  .theme-switching *::before,
+  .theme-switching *::after {
+    transition: none !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
   ::selection {
     background: var(--main);
     color: var(--ink);
@@ -221,6 +253,37 @@
     aspect-ratio: 1;
     background-color: currentColor;
     mask: url('/phoenix.png') center / contain no-repeat;
+  }
+
+  /* High-contrast modes repaint backgrounds, which would erase the masks. */
+  @media (forced-colors: active) {
+    .site-logo,
+    .phoenix-mark {
+      forced-color-adjust: none;
+      background-color: CanvasText;
+    }
+  }
+
+  /*
+   * Card whose title link covers the whole card (`.card-stretch-link::after`).
+   * The focus ring moves from the title to the card outline.
+   */
+  .card-stretch-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .card-stretch-link:focus-visible {
+    outline: none;
+  }
+  .card-stretch:has(.card-stretch-link:focus-visible) {
+    outline: 3px solid var(--ring);
+    outline-offset: 3px;
+  }
+
+  /* WordPress' own visually-hidden class, used in plugin markup. */
+  .screen-reader-text {
+    @apply sr-only;
   }
 }
 
@@ -255,6 +318,8 @@
   /* Layout: text at a readable measure, galleries and tables wider. */
   .wp-content {
     @apply px-4 sm:px-6;
+    /* Source lists cite raw URLs; let them wrap instead of scrolling the page sideways (WCAG 1.4.10). */
+    overflow-wrap: break-word;
   }
   .wp-content > * {
     max-width: var(--measure);
@@ -305,6 +370,25 @@
 
   .wp-content :is(h2, h3, h4) a {
     color: inherit;
+  }
+
+  /* Links that open a new tab get a small arrow; the words are in an sr-only span. */
+  .wp-content a[target='_blank']:not(:has(img))::after {
+    content: '';
+    display: inline-block;
+    width: 0.7em;
+    height: 0.7em;
+    margin-inline-start: 0.2em;
+    vertical-align: 0.05em;
+    background-color: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 7h10v10'/%3E%3Cpath d='M7 17 17 7'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+  }
+  @media (forced-colors: active) {
+    .wp-content a[target='_blank']:not(:has(img))::after {
+      forced-color-adjust: none;
+      background-color: LinkText;
+    }
   }
 
   .wp-content strong,
@@ -406,7 +490,7 @@
   .wp-content .wp-block-table tr:last-child td {
     border-bottom: 0;
   }
-  .wp-content .wp-block-table :is(thead th, tr:first-child td) {
+  .wp-content .wp-block-table thead th {
     @apply bg-main font-semibold text-ink;
   }
 
@@ -444,7 +528,16 @@
   .wp-content .collapsible {
     @apply press my-4 block w-full cursor-pointer rounded-base bg-main px-4 py-2 text-left font-semibold text-ink;
   }
-  .wp-content .collapsible + .content {
+  /* Hidden only when the toggle can work; without JS the list stays visible. */
+  .js .wp-content .collapsible + .content {
+    display: none;
+  }
+  html:not(.js) .wp-content .collapsible {
+    display: none;
+  }
+
+  /* Complianz cookie policy: its per-service consent checkboxes need its own JS. */
+  .wp-content .cmplz-hidden {
     display: none;
   }
 }

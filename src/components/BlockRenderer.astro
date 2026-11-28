@@ -1,5 +1,5 @@
 ---
-import { rewriteInternalLinks } from '@/lib/wp';
+import { prepareContent } from '@/lib/content';
 import { wpautop } from '@/lib/wpautop';
 import type { WPBlock } from '@/types/wp';
 import GalleryGrid from './GalleryGrid.astro';
@@ -25,8 +25,24 @@ function unsupported(block: WPBlock) {
  * match the live site, e.g. the `core/html` collapsible on /maat/, whose script
  * toggles the button's `nextElementSibling`.
  */
-const html = (content: string | null | undefined) => rewriteInternalLinks(content);
+const html = (content: string | null | undefined) => prepareContent(content);
 ---
+
+<script>
+  // The /maat/ collapsible (core/html) toggles its list with an inline script
+  // that never reports state. Expose it to assistive tech; this listener runs
+  // after the inline one, so it reads the updated display.
+  document.querySelectorAll<HTMLButtonElement>('.wp-content .collapsible').forEach((button, i) => {
+    const panel = button.nextElementSibling;
+    if (!panel) return;
+    panel.id ||= `collapsible-${i + 1}`;
+    button.setAttribute('aria-controls', panel.id);
+    button.setAttribute('aria-expanded', 'false');
+    button.addEventListener('click', () => {
+      button.setAttribute('aria-expanded', String(getComputedStyle(panel).display !== 'none'));
+    });
+  });
+</script>
 
 <div class="wp-content">
   {
