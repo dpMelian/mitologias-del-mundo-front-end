@@ -16,9 +16,9 @@ const { title, crumbs = [], eyebrow } = Astro.props;
 <header class="px-4 pt-10 pb-8 sm:px-6 sm:pt-14 sm:pb-10">
   <div class="mx-auto max-w-measure">
     <Breadcrumbs crumbs={crumbs} />
-    {eyebrow && <p class="mb-2 text-sm font-bold tracking-[0.2em] text-muted-foreground uppercase">{eyebrow}</p>}
+    {eyebrow && <p class="mb-2 text-base font-semibold text-muted-foreground">{eyebrow}</p>}
     <h1 set:html={title} />
-    <div class="mt-5 h-3 w-24 rounded-full border-2 border-border bg-main" aria-hidden="true"></div>
+    <div class="mt-5 h-2 w-24 bg-main" aria-hidden="true"></div>
     <slot />
   </div>
 </header>

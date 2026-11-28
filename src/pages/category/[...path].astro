@@ -48,10 +48,10 @@ const cards = pageCards(category.pageUris, pages);
               <li>
                 <a
                   href={child.uri}
-                  class="inline-flex items-center gap-2 rounded-base border-2 border-border bg-main px-3 py-1.5 font-bold text-ink no-underline shadow-shadow transition-all hover:translate-x-boxShadowX hover:translate-y-boxShadowY hover:shadow-none"
+                  class="press inline-flex items-center gap-2 rounded-base bg-main px-3 py-1.5 font-semibold text-ink no-underline"
                 >
                   {child.name}
-                  <span class="text-sm opacity-70">{child.pageUris.length}</span>
+                  <span class="text-sm font-normal tabular-nums opacity-70">{child.pageUris.length}</span>
                 </a>
               </li>
             ))}

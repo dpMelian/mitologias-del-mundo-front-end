@@ -15,7 +15,7 @@ const { items } = Astro.props;
         <li>
           <a
             href={item.href}
-            class="gallery-card group flex h-full flex-col overflow-hidden rounded-base border-2 border-border bg-secondary-background text-foreground no-underline shadow-shadow transition-all hover:translate-x-boxShadowX hover:translate-y-boxShadowY hover:bg-main hover:text-ink hover:shadow-none"
+            class="gallery-card press group flex h-full flex-col overflow-hidden rounded-base bg-secondary-background text-foreground no-underline hover:bg-main hover:text-ink"
           >
             {item.image ? (
               <img
@@ -34,7 +34,7 @@ const { items } = Astro.props;
                 <span class="phoenix-mark w-1/2" />
               </div>
             )}
-            <span class="px-3 py-2.5 font-serif text-base leading-tight font-heading sm:text-lg" set:html={item.label} />
+            <span class="p-3 font-serif text-base leading-tight font-heading sm:text-lg" set:html={item.label} />
           </a>
         </li>
       ))}

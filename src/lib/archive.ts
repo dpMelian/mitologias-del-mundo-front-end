@@ -60,7 +60,7 @@ export function excerpt(page: WPPage, maxLength = 170): string {
 }
 
 /** The first `core/image` in a page, as a card image. */
-function firstContentImage(page: WPPage): WPImage | null {
+export function firstContentImage(page: WPPage): WPImage | null {
   for (const block of page.blocks) {
     if (block.name !== 'core/image') continue;
     const img = parse(block.originalContent ?? '').querySelector('img');

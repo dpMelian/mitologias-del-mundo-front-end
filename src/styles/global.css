@@ -52,6 +52,10 @@
   /* Reading measure for article text, and the wider track for galleries. */
   --measure: 42rem;
   --wide: 64rem;
+
+  /* The one easing curve and the hover/press duration. */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-press: 150ms;
 }
 
 /*
@@ -119,7 +123,7 @@
   --radius-base: 6px;
   --shadow-shadow: var(--shadow);
   --font-weight-base: 400;
-  --font-weight-heading: 700;
+  --font-weight-heading: 600;
 
   --color-input: var(--input);
   --color-destructive: var(--destructive);
@@ -221,6 +225,29 @@
 }
 
 /*
+ * The site's one interaction: a bordered block with a hard offset shadow that
+ * presses into it on hover and tap. Set `--press-shadow` to change the shadow
+ * colour (e.g. on the dark nav bar).
+ */
+@utility press {
+  border: 2px solid var(--border);
+  box-shadow: 4px 4px 0 0 var(--press-shadow, var(--border));
+  transition-property: translate, box-shadow, background-color, color;
+  transition-duration: var(--duration-press);
+  transition-timing-function: var(--ease);
+
+  &:hover,
+  &:active {
+    translate: 4px 4px;
+    box-shadow: 0 0 0 0 var(--press-shadow, var(--border));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition-property: background-color, color;
+  }
+}
+
+/*
  * WordPress block markup injected with set:html into `.wp-content`. Every
  * block is a direct child (no wrappers), so the layout rules target `> *`.
  */
@@ -263,7 +290,9 @@
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 0.2em;
-    transition: background-color 120ms, color 120ms;
+    transition-property: background-color, color;
+    transition-duration: var(--duration-press);
+    transition-timing-function: var(--ease);
   }
   .wp-content a:not(.gallery-card):visited {
     color: var(--link-visited);
@@ -291,13 +320,13 @@
     @apply list-decimal pl-6;
   }
   .wp-content :is(ul, ol):not([role='list']) > li {
-    @apply my-1.5 pl-1;
+    @apply my-2 pl-1;
   }
   .wp-content li::marker {
     color: var(--muted-foreground);
   }
   .wp-content li > :is(ul, ol) {
-    @apply my-1.5;
+    @apply my-2;
   }
 
   /* Images */
@@ -378,7 +407,7 @@
     border-bottom: 0;
   }
   .wp-content .wp-block-table :is(thead th, tr:first-child td) {
-    @apply bg-main font-bold text-ink;
+    @apply bg-main font-semibold text-ink;
   }
 
   .wp-content .wp-block-gallery .blocks-gallery-grid {
@@ -413,7 +442,7 @@
    * and the page's own inline script toggles its display.
    */
   .wp-content .collapsible {
-    @apply my-4 block w-full cursor-pointer rounded-base border-2 border-border bg-main px-4 py-2 text-left font-heading text-ink shadow-shadow transition-all hover:translate-x-boxShadowX hover:translate-y-boxShadowY hover:shadow-none;
+    @apply press my-4 block w-full cursor-pointer rounded-base bg-main px-4 py-2 text-left font-semibold text-ink;
   }
   .wp-content .collapsible + .content {
     display: none;
