@@ -1,4 +1,4 @@
-import type { GalleryItem, MenuItem, WPImage, WPPage } from '@/types/wp';
+import type { GalleryItem, MenuItem, WPCategory, WPImage, WPPage } from '@/types/wp';
 import { GraphQLClient } from 'graphql-request';
 import { parseFooGallery } from './foogallery';
 import { attachmentIds, enhanceImages } from './images';
@@ -98,6 +98,60 @@ async function loadPages(): Promise<WPPage[]> {
 
   await Promise.all([resolveGalleries(pages), resolveImages(pages)]);
   return pages;
+}
+
+// ---------------------------------------------------------------------------
+// Categories
+// ---------------------------------------------------------------------------
+
+interface WPCategoryNode extends Omit<WPCategory, 'pageUris'> {
+  contentNodes: { nodes: { uri: string }[] };
+}
+
+let categoriesCache: Promise<WPCategory[]> | undefined;
+
+/**
+ * Every category with the URIs of its pages. The largest category has ~50
+ * pages, well under the 100-node cap, so `contentNodes` isn't paginated; the
+ * check below fails the build if that stops being true.
+ */
+export function getAllCategories(): Promise<WPCategory[]> {
+  categoriesCache ??= loadCategories().catch((error) => {
+    categoriesCache = undefined;
+    throw error;
+  });
+  return categoriesCache;
+}
+
+async function loadCategories(): Promise<WPCategory[]> {
+  const nodes = await fetchAll<WPCategoryNode>(
+    `
+      query Categories($after: String) {
+        categories(first: 100, after: $after) {
+          pageInfo { hasNextPage endCursor }
+          nodes {
+            id
+            name
+            slug
+            uri
+            parentId
+            description
+            contentNodes(first: 100, where: { contentTypes: [PAGE] }) {
+              nodes { uri }
+            }
+          }
+        }
+      }
+    `,
+    (data) => data.categories,
+  );
+
+  return nodes.map(({ contentNodes, ...category }) => {
+    if (contentNodes.nodes.length >= 100) {
+      throw new Error(`Category "${category.slug}" has 100+ pages; paginate contentNodes in getAllCategories().`);
+    }
+    return { ...category, pageUris: contentNodes.nodes.map((node) => node.uri) };
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -291,7 +345,12 @@ const ASSET_PATH = /^\/wp-(?:content|includes)\//;
  * (wp-content, wp-includes) and external URLs are returned unchanged.
  */
 export function toLocalPath(url: string): string {
-  const origin = SITE_ORIGINS.find((o) => url === o || /^[/?#]/.test(url.slice(o.length, o.length + 1)));
+  // The prefix check matters: without it, any URL whose character at the
+  // origin's length is "/" (e.g. https://www.behindthename.com/name/athena)
+  // would be treated as internal.
+  const origin = SITE_ORIGINS.find(
+    (o) => url.startsWith(o) && (url.length === o.length || /^[/?#]/.test(url[o.length])),
+  );
   if (!origin) return url;
 
   const rest = url.slice(origin.length) || '/';
