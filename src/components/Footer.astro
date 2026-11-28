@@ -15,11 +15,13 @@ const legal = [
 ];
 ---
 
-<footer class="mt-20 border-t-4 border-border bg-ink text-paper">
+<footer class="mt-20 border-t-4 border-border bg-chrome text-chrome-foreground">
   <div class="mx-auto grid max-w-wide gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-[2fr_1fr_1fr]">
     <div class="max-w-sm">
-      <a href="/" class="font-serif text-2xl font-black text-paper no-underline hover:text-main">Mitologías del Mundo</a>
-      <p class="mt-3 text-base text-paper/80">
+      <a href="/" class="inline-block text-chrome-foreground hover:text-main" aria-label="Mitologías del Mundo: inicio">
+        <span class="site-logo h-16" aria-hidden="true"></span>
+      </a>
+      <p class="mt-4 text-base opacity-80">
         Mitos, dioses, criaturas y lugares de las grandes mitologías de la historia, contados de forma clara y
         accesible.
       </p>
@@ -40,8 +42,8 @@ const legal = [
     </nav>
   </div>
 
-  <div class="border-t-2 border-paper/20">
-    <p class="mx-auto max-w-wide px-4 py-5 text-sm text-paper/70 sm:px-6">
+  <div class="border-t-2 border-chrome-foreground/20">
+    <p class="mx-auto max-w-wide px-4 py-5 text-sm opacity-70 sm:px-6">
       Copyright © {`${startYear}–${currentYear}`} Mitologías del Mundo
     </p>
   </div>
@@ -57,6 +59,6 @@ const legal = [
     @apply space-y-2;
   }
   .footer-list a {
-    @apply text-paper underline decoration-paper/40 underline-offset-4 hover:bg-main hover:text-ink hover:decoration-ink;
+    @apply text-chrome-foreground underline decoration-chrome-foreground/40 underline-offset-4 hover:bg-main hover:text-ink hover:decoration-ink;
   }
 </style>

@@ -26,6 +26,12 @@
   --link: oklch(0.43 0.15 258);
   --link-visited: oklch(0.4 0.14 310);
 
+  /* Site chrome: the logo bar, and the nav bar + footer. */
+  --brand-bar: var(--main);
+  --brand-bar-foreground: var(--ink);
+  --chrome: var(--ink);
+  --chrome-foreground: var(--paper);
+
   /* shadcn defaults, mapped onto the palette above. */
   --radius: 0.375rem;
   --card: var(--secondary-background);
@@ -48,17 +54,27 @@
   --wide: 64rem;
 }
 
+/*
+ * Dark theme: `.dark` on <html>, set before first paint by the inline script
+ * in Layout.astro (stored choice, else the OS preference). Borders and hard
+ * shadows stay black; surfaces step up in lightness so cards still read as
+ * raised.
+ */
 .dark {
-  --background: oklch(0.19 0.015 265);
-  --secondary-background: oklch(0.25 0.02 265);
-  --foreground: oklch(0.95 0.01 85);
+  --background: oklch(0.2 0.015 265);
+  --secondary-background: oklch(0.26 0.02 265);
+  --foreground: oklch(0.94 0.012 85);
   --main: oklch(0.82 0.15 82);
   --main-foreground: var(--ink);
-  --border: oklch(0 0 0);
-  --ring: oklch(0.95 0.01 85);
+  --border: oklch(0.08 0.01 265);
+  --ring: var(--main);
   --shadow: 4px 4px 0px 0px var(--border);
-  --link: oklch(0.78 0.11 250);
-  --link-visited: oklch(0.78 0.1 310);
+  --link: oklch(0.8 0.1 245);
+  --link-visited: oklch(0.8 0.09 310);
+  --brand-bar: oklch(0.26 0.02 265);
+  --brand-bar-foreground: var(--main);
+  --chrome: oklch(0.14 0.012 265);
+  --chrome-foreground: oklch(0.94 0.012 85);
   --card: var(--secondary-background);
   --card-foreground: var(--foreground);
   --popover: var(--secondary-background);
@@ -89,6 +105,10 @@
   --color-overlay: var(--overlay);
   --color-ring: var(--ring);
   --color-link: var(--link);
+  --color-brand-bar: var(--brand-bar);
+  --color-brand-bar-foreground: var(--brand-bar-foreground);
+  --color-chrome: var(--chrome);
+  --color-chrome-foreground: var(--chrome-foreground);
 
   --spacing-boxShadowX: 4px;
   --spacing-boxShadowY: 4px;
@@ -129,6 +149,10 @@
   html {
     -webkit-text-size-adjust: 100%;
     scroll-padding-top: 1.5rem;
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
   }
 
   body {
@@ -172,6 +196,19 @@
   ::selection {
     background: var(--main);
     color: var(--ink);
+  }
+}
+
+/*
+ * The logo PNG is used as a mask (only its alpha matters), so it takes the
+ * current text colour: ink on the gold bar, gold in dark mode, light in the footer.
+ */
+@layer components {
+  .site-logo {
+    display: inline-block;
+    aspect-ratio: 340 / 143;
+    background-color: currentColor;
+    mask: url('/logo.png') center / contain no-repeat;
   }
 }
 
@@ -333,7 +370,7 @@
     border-bottom: 0;
   }
   .wp-content .wp-block-table :is(thead th, tr:first-child td) {
-    @apply bg-main font-bold;
+    @apply bg-main font-bold text-ink;
   }
 
   .wp-content .wp-block-gallery .blocks-gallery-grid {
@@ -368,7 +405,7 @@
    * and the page's own inline script toggles its display.
    */
   .wp-content .collapsible {
-    @apply my-4 block w-full cursor-pointer rounded-base border-2 border-border bg-main px-4 py-2 text-left font-heading shadow-shadow transition-all hover:translate-x-boxShadowX hover:translate-y-boxShadowY hover:shadow-none;
+    @apply my-4 block w-full cursor-pointer rounded-base border-2 border-border bg-main px-4 py-2 text-left font-heading text-ink shadow-shadow transition-all hover:translate-x-boxShadowX hover:translate-y-boxShadowY hover:shadow-none;
   }
   .wp-content .collapsible + .content {
     display: none;

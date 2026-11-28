@@ -1,5 +1,5 @@
 ---
-import { ChevronDown, Menu, X } from 'lucide-react';
+import { ChevronDown, Menu, Moon, Sun, X } from 'lucide-react';
 import { getPrimaryMenu } from '@/lib/wp';
 import type { MenuItem } from '@/types/wp';
 
@@ -19,39 +19,45 @@ const firstPlainLink = menu.findIndex((item) => item.children.length === 0);
 
 <a
   href="#contenido"
-  class="sr-only z-50 rounded-base border-2 border-border bg-main px-4 py-2 font-bold focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+  class="sr-only z-50 rounded-base border-2 border-border bg-main px-4 py-2 font-bold text-ink focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
 >
   Saltar al contenido
 </a>
 
 <header class="site-header border-b-4 border-border">
-  <div class="bg-main">
-    <div class="mx-auto flex max-w-wide items-center justify-between gap-4 px-4 py-3 sm:px-6 sm:py-4">
-      <a href="/" class="group flex items-center gap-3 text-ink no-underline" aria-label="Mitologías del Mundo, inicio">
-        <span
-          class="grid size-11 shrink-0 place-items-center rounded-base border-2 border-ink bg-ink font-serif text-2xl font-black text-main shadow-[3px_3px_0_0_var(--paper)] transition-transform group-hover:-rotate-6 sm:size-12 sm:text-3xl"
-          aria-hidden="true">M</span
-        >
-        <span class="flex flex-col leading-none">
-          <span class="font-serif text-2xl font-black tracking-tight sm:text-3xl">Mitologías</span>
-          <span class="mt-1 text-xs font-bold tracking-[0.25em] uppercase sm:text-sm">del Mundo</span>
-        </span>
+  <div class="bg-brand-bar text-brand-bar-foreground">
+    <div class="mx-auto flex max-w-wide items-center justify-between gap-4 px-4 py-2 sm:px-6">
+      <a href="/" class="block rounded-base no-underline" aria-label="Mitologías del Mundo: inicio">
+        <span class="site-logo h-16 sm:h-20" aria-hidden="true"></span>
       </a>
 
-      <button
-        type="button"
-        class="nav-toggle group inline-flex items-center gap-2 rounded-base border-2 border-ink bg-secondary-background px-3 py-2 font-bold text-ink shadow-shadow transition-all active:translate-x-boxShadowX active:translate-y-boxShadowY active:shadow-none lg:hidden"
-        aria-controls="site-nav"
-        aria-expanded="false"
-      >
-        <Menu className="size-5 group-aria-expanded:hidden" aria-hidden="true" />
-        <X className="hidden size-5 group-aria-expanded:block" aria-hidden="true" />
-        Menú
-      </button>
+      <div class="flex items-center gap-3">
+        <button
+          type="button"
+          class="theme-toggle inline-flex h-11 items-center rounded-base border-2 border-border bg-secondary-background font-bold text-foreground shadow-shadow transition-all hover:translate-x-boxShadowX hover:translate-y-boxShadowY hover:shadow-none w-11 justify-center"
+          aria-pressed="false"
+          title="Modo oscuro"
+        >
+          <Moon className="size-5 dark:hidden" aria-hidden="true" />
+          <Sun className="hidden size-5 dark:block" aria-hidden="true" />
+          <span class="sr-only">Modo oscuro</span>
+        </button>
+
+        <button
+          type="button"
+          class="nav-toggle group inline-flex h-11 items-center rounded-base border-2 border-border bg-secondary-background font-bold text-foreground shadow-shadow transition-all hover:translate-x-boxShadowX hover:translate-y-boxShadowY hover:shadow-none gap-2 px-3 lg:hidden"
+          aria-controls="site-nav"
+          aria-expanded="false"
+        >
+          <Menu className="size-5 group-aria-expanded:hidden" aria-hidden="true" />
+          <X className="hidden size-5 group-aria-expanded:block" aria-hidden="true" />
+          Menú
+        </button>
+      </div>
     </div>
   </div>
 
-  <nav id="site-nav" class="site-nav bg-ink text-paper" aria-label="Principal">
+  <nav id="site-nav" class="site-nav bg-chrome text-chrome-foreground" aria-label="Principal">
     <ul class="relative mx-auto flex max-w-wide flex-col px-4 py-2 sm:px-6 lg:flex-row lg:items-center lg:py-0" role="list">
       {
         menu.map((top, i) =>
@@ -123,12 +129,16 @@ const firstPlainLink = menu.findIndex((item) => item.children.length === 0);
 </header>
 
 <style>
+  /*
+   * Scoped styles sit outside Tailwind's layers and beat utilities, so never
+   * set `display` here on elements that also use responsive `hidden` classes.
+   */
   @reference "../styles/global.css";
 
   /* Top-level items: links and <summary> toggles share one look. */
   .nav-top {
-    @apply flex cursor-pointer list-none items-center justify-between gap-1.5 py-3 text-base font-bold text-paper no-underline select-none lg:px-2.5;
-    border-bottom: 1px solid color-mix(in oklch, var(--paper) 20%, transparent);
+    @apply flex cursor-pointer list-none items-center justify-between gap-1.5 py-3 text-base font-bold text-chrome-foreground no-underline select-none lg:px-2.5;
+    border-bottom: 1px solid color-mix(in oklch, var(--chrome-foreground) 20%, transparent);
   }
   .nav-top::-webkit-details-marker {
     display: none;
@@ -143,16 +153,16 @@ const firstPlainLink = menu.findIndex((item) => item.children.length === 0);
   }
 
   .nav-panel {
-    @apply pb-4 text-ink;
+    @apply pb-4 text-foreground;
   }
   .nav-panel-all {
-    @apply mb-3 inline-block rounded-base border-2 border-ink bg-main px-3 py-1.5 font-bold text-ink no-underline shadow-[4px_4px_0_0_var(--paper)] transition-all hover:translate-x-boxShadowX hover:translate-y-boxShadowY hover:shadow-none;
+    @apply mb-3 inline-block rounded-base border-2 border-border bg-main px-3 py-1.5 font-bold text-ink no-underline shadow-[4px_4px_0_0_var(--chrome-foreground)] transition-all hover:translate-x-boxShadowX hover:translate-y-boxShadowY hover:shadow-none;
   }
   .nav-panel-grid {
     @apply grid gap-x-6 gap-y-4 rounded-base bg-secondary-background p-4 sm:grid-cols-2;
   }
   .nav-section {
-    @apply font-serif text-lg font-heading text-ink underline decoration-main decoration-4 underline-offset-4 hover:bg-main;
+    @apply font-serif text-lg font-heading text-foreground underline decoration-main decoration-4 underline-offset-4 hover:bg-main hover:text-ink;
   }
   .nav-panel-grid ul {
     @apply mt-1.5 space-y-0.5;
@@ -161,10 +171,10 @@ const firstPlainLink = menu.findIndex((item) => item.children.length === 0);
     @apply inline-block py-1 text-base text-link underline-offset-4 hover:bg-main hover:text-ink hover:underline lg:py-0.5;
   }
   .nav-more {
-    @apply font-bold text-ink;
+    @apply font-bold text-foreground;
   }
   .nav-sublist {
-    @apply ml-3 border-l-2 border-ink/20 pl-3;
+    @apply ml-3 border-l-2 border-foreground/20 pl-3;
   }
   .nav-panel [aria-current='page'] {
     @apply bg-main text-ink;
@@ -176,7 +186,7 @@ const firstPlainLink = menu.findIndex((item) => item.children.length === 0);
     }
     /* Desktop: each group opens a full-width panel below the nav bar. */
     .nav-panel {
-      @apply absolute inset-x-4 top-full z-40 mt-1 rounded-base border-2 border-ink bg-secondary-background p-5 shadow-[6px_6px_0_0_var(--ink)] sm:inset-x-6;
+      @apply absolute inset-x-4 top-full z-40 mt-1 rounded-base border-2 border-border bg-secondary-background p-5 shadow-[6px_6px_0_0_var(--border)] sm:inset-x-6;
     }
     .nav-panel-all {
       @apply shadow-shadow;
@@ -192,12 +202,47 @@ const firstPlainLink = menu.findIndex((item) => item.children.length === 0);
       display: none;
     }
   }
-  :global(html:not(.js)) .nav-toggle {
+  :global(html:not(.js)) :is(.nav-toggle, .theme-toggle) {
     display: none;
   }
 </style>
 
 <script>
+  // Theme toggle. The initial theme is applied by the inline script in Layout.astro.
+  const root = document.documentElement;
+  const themeToggle = document.querySelector<HTMLButtonElement>('.theme-toggle');
+  const themeColor = document.querySelector('meta[name="theme-color"]');
+  const systemDark = matchMedia('(prefers-color-scheme: dark)');
+
+  const applyTheme = (dark: boolean) => {
+    root.classList.toggle('dark', dark);
+    themeToggle?.setAttribute('aria-pressed', String(dark));
+    themeColor?.setAttribute('content', dark ? '#1f242e' : '#fbc044');
+  };
+
+  const storedTheme = () => {
+    try {
+      return localStorage.getItem('theme');
+    } catch {
+      return null;
+    }
+  };
+
+  applyTheme(root.classList.contains('dark'));
+
+  themeToggle?.addEventListener('click', () => {
+    const dark = !root.classList.contains('dark');
+    applyTheme(dark);
+    try {
+      localStorage.setItem('theme', dark ? 'dark' : 'light');
+    } catch {}
+  });
+
+  // Follow the OS setting until the reader picks a theme themselves.
+  systemDark.addEventListener('change', (event) => {
+    if (!storedTheme()) applyTheme(event.matches);
+  });
+
   const nav = document.getElementById('site-nav');
   const toggle = document.querySelector<HTMLButtonElement>('.nav-toggle');
   const groups = [...document.querySelectorAll<HTMLDetailsElement>('.nav-group')];
