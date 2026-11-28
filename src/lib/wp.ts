@@ -1,5 +1,6 @@
-import type { WPPage } from '@/types/wp';
+import type { GalleryItem, WPImage, WPPage } from '@/types/wp';
 import { GraphQLClient } from 'graphql-request';
+import { parseFooGallery } from './foogallery';
 
 const WP_DOMAIN: string = import.meta.env.WP_DOMAIN;
 
@@ -24,68 +25,192 @@ const PAGE_FIELDS = /* GraphQL */ `
   }
 `;
 
-interface PagesConnection {
-  pages: {
-    pageInfo: { hasNextPage: boolean; endCursor: string | null };
-    nodes: WPPage[];
-  };
+interface Connection<T> {
+  pageInfo: { hasNextPage: boolean; endCursor: string | null };
+  nodes: T[];
 }
 
 /**
- * Fetches every published page. WPGraphQL caps `first` at 100 regardless of the
- * requested value, so we page through with cursors.
+ * WPGraphQL caps `first` at 100 regardless of the requested value, so every
+ * list query has to page through with cursors.
  */
-export async function getAllPages(): Promise<WPPage[]> {
-  const pages: WPPage[] = [];
+async function fetchAll<T>(
+  query: string,
+  pick: (data: any) => Connection<T>,
+  variables: Record<string, unknown> = {},
+): Promise<T[]> {
+  const results: T[] = [];
   let after: string | null = null;
 
   do {
-    const data: PagesConnection = await client.request<PagesConnection>(
-      `
-        ${PAGE_FIELDS}
-        query AllPages($after: String) {
-          pages(first: 100, after: $after) {
-            pageInfo { hasNextPage endCursor }
-            nodes { ...PageFields }
-          }
-        }
-      `,
-      { after },
-    );
-    pages.push(...data.pages.nodes);
-    after = data.pages.pageInfo.hasNextPage ? data.pages.pageInfo.endCursor : null;
+    const connection: Connection<T> = pick(await client.request(query, { ...variables, after }));
+    results.push(...connection.nodes);
+    after = connection.pageInfo.hasNextPage ? connection.pageInfo.endCursor : null;
   } while (after);
 
-  return pages;
+  return results;
+}
+
+/** In dev, cached data expires so WordPress edits show up without a restart. */
+const DEV_CACHE_TTL_MS = 60_000;
+let pagesCache: { promise: Promise<WPPage[]>; at: number } | undefined;
+
+/**
+ * Fetches every published page, with FooGallery blocks resolved into `gallery`.
+ * Memoized so all routes share one fetch: for the whole build in production,
+ * for `DEV_CACHE_TTL_MS` in dev.
+ */
+export function getAllPages(): Promise<WPPage[]> {
+  const expired = import.meta.env.DEV && pagesCache && Date.now() - pagesCache.at > DEV_CACHE_TTL_MS;
+
+  if (!pagesCache || expired) {
+    const promise = loadPages();
+    pagesCache = { promise, at: Date.now() };
+    // Don't cache failures (e.g. WordPress briefly unreachable).
+    promise.catch(() => {
+      if (pagesCache?.promise === promise) pagesCache = undefined;
+    });
+  }
+
+  return pagesCache.promise;
 }
 
 export async function getFrontPage(): Promise<WPPage> {
-  const data = await client.request<{ page: WPPage | null }>(`
-    ${PAGE_FIELDS}
-    {
-      page(id: "/", idType: URI) { ...PageFields }
-    }
-  `);
-
-  if (!data.page) throw new Error('WordPress returned no front page for URI "/".');
-  return data.page;
+  const front = (await getAllPages()).find((page) => page.isFrontPage);
+  if (!front) throw new Error('WordPress has no page marked as the front page.');
+  return front;
 }
+
+async function loadPages(): Promise<WPPage[]> {
+  const pages = await fetchAll<WPPage>(
+    `
+      ${PAGE_FIELDS}
+      query AllPages($after: String) {
+        pages(first: 100, after: $after) {
+          pageInfo { hasNextPage endCursor }
+          nodes { ...PageFields }
+        }
+      }
+    `,
+    (data) => data.pages,
+  );
+
+  await resolveGalleries(pages);
+  return pages;
+}
+
+// ---------------------------------------------------------------------------
+// FooGallery
+// ---------------------------------------------------------------------------
+
+interface WPMediaNode {
+  databaseId: number;
+  sourceUrl: string;
+  srcSet: string | null;
+  altText: string | null;
+  mediaDetails: { width: number | null; height: number | null } | null;
+}
+
+async function getMediaItems(ids: number[]): Promise<Map<number, WPMediaNode>> {
+  const media = new Map<number, WPMediaNode>();
+  const BATCH = 100;
+
+  for (let i = 0; i < ids.length; i += BATCH) {
+    const nodes = await fetchAll<WPMediaNode>(
+      `
+        query Media($ids: [ID], $after: String) {
+          mediaItems(first: 100, after: $after, where: { in: $ids }) {
+            pageInfo { hasNextPage endCursor }
+            nodes {
+              databaseId
+              sourceUrl
+              srcSet(size: MEDIUM_LARGE)
+              altText
+              mediaDetails { width height }
+            }
+          }
+        }
+      `,
+      (data) => data.mediaItems,
+      { ids: ids.slice(i, i + BATCH) },
+    );
+    for (const node of nodes) media.set(node.databaseId, node);
+  }
+
+  return media;
+}
+
+/**
+ * Replaces each FooGallery block's raw HTML with structured `gallery` items:
+ * links become root-relative, labels come from the linked page's title, and
+ * images use the full-size attachment (with srcset) instead of the 150px crop.
+ */
+async function resolveGalleries(pages: WPPage[]): Promise<void> {
+  const galleryBlocks = pages.flatMap((page) =>
+    page.blocks.filter((block) => block.name === 'fooplugins/foogallery'),
+  );
+  if (galleryBlocks.length === 0) return;
+
+  const rawByBlock = new Map(galleryBlocks.map((block) => [block, parseFooGallery(block.dynamicContent)]));
+  const attachmentIds = [
+    ...new Set([...rawByBlock.values()].flat().flatMap((item) => item.attachmentId ?? [])),
+  ];
+  const media = await getMediaItems(attachmentIds);
+  const titleByUri = new Map(pages.map((page) => [page.uri, page.title]));
+
+  for (const [block, rawItems] of rawByBlock) {
+    block.gallery = rawItems.map((item): GalleryItem => {
+      const href = toLocalPath(item.href);
+      const node = item.attachmentId ? media.get(item.attachmentId) : undefined;
+
+      const image: WPImage | null = node
+        ? {
+            src: node.sourceUrl,
+            srcSet: node.srcSet,
+            width: node.mediaDetails?.width ?? null,
+            height: node.mediaDetails?.height ?? null,
+            alt: item.alt || node.altText || '',
+          }
+        : item.thumbnail
+          ? { src: item.thumbnail, srcSet: null, width: 150, height: 150, alt: item.alt }
+          : null;
+
+      return { href, label: titleByUri.get(href) ?? item.caption, image };
+    });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Links
+// ---------------------------------------------------------------------------
 
 const SITE_ORIGINS = [WP_DOMAIN, 'https://mitologiasdelmundo.com', 'https://www.mitologiasdelmundo.com']
   .map((origin) => origin.replace(/\/+$/, ''))
   .filter((origin, i, all) => all.indexOf(origin) === i);
 
+const ASSET_PATH = /^\/wp-(?:content|includes)\//;
+
 /**
- * Rewrites absolute links to the WordPress site into root-relative links so
- * navigation stays on this front end. Asset URLs (wp-content, wp-includes) are
- * left alone because they are still served by WordPress.
+ * Turns an absolute URL on the WordPress site into a root-relative path so
+ * navigation stays on this front end. Page paths get a trailing slash to match
+ * the canonical URLs (`/zeus/`) and avoid a redirect hop. Asset URLs
+ * (wp-content, wp-includes) and external URLs are returned unchanged.
  */
+export function toLocalPath(url: string): string {
+  const origin = SITE_ORIGINS.find((o) => url === o || /^[/?#]/.test(url.slice(o.length, o.length + 1)));
+  if (!origin) return url;
+
+  const rest = url.slice(origin.length) || '/';
+  if (ASSET_PATH.test(rest)) return url;
+
+  const [, path = '/', suffix = ''] = rest.match(/^([^?#]*)(.*)$/) ?? [];
+  const isFile = /\.[a-z0-9]+$/i.test(path);
+  const normalized = path === '' ? '/' : isFile || path.endsWith('/') ? path : `${path}/`;
+  return normalized + suffix;
+}
+
+/** Applies `toLocalPath` to every `href` in a chunk of WordPress HTML. */
 export function rewriteInternalLinks(html: string | null | undefined): string {
   if (!html) return '';
-
-  return SITE_ORIGINS.reduce((out, origin) => {
-    const escaped = origin.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const pattern = new RegExp(`(href=["'])${escaped}(?!/wp-(?:content|includes)/)(/[^"']*)?(["'])`, 'g');
-    return out.replace(pattern, (_m, open, path = '/', close) => `${open}${path}${close}`);
-  }, html);
+  return html.replace(/(href=["'])([^"']*)(["'])/g, (_m, open, url, close) => `${open}${toLocalPath(url)}${close}`);
 }

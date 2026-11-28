@@ -4,10 +4,29 @@ export interface WPPageSEO {
   canonical?: string;
 }
 
+export interface WPImage {
+  src: string;
+  srcSet: string | null;
+  width: number | null;
+  height: number | null;
+  alt: string;
+}
+
+/** A FooGallery tile, resolved against WordPress pages and media at build time. */
+export interface GalleryItem {
+  /** Root-relative link to the target page, e.g. `/zeus/`. */
+  href: string;
+  /** The target page's title (HTML-encoded, as WordPress returns it), or the tile caption as a fallback. */
+  label: string;
+  image: WPImage | null;
+}
+
 export interface WPBlock {
   name: string;
   originalContent: string | null;
   dynamicContent: string | null;
+  /** Only set on `fooplugins/foogallery` blocks; filled in by `lib/wp.ts`. */
+  gallery?: GalleryItem[];
 }
 
 export interface WPPage {

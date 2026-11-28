@@ -1,0 +1,41 @@
+---
+import type { GalleryItem } from '@/types/wp';
+
+interface Props {
+  items: GalleryItem[];
+}
+
+const { items } = Astro.props;
+---
+
+{
+  items.length > 0 && (
+    <ul class="my-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4" role="list">
+      {items.map((item) => (
+        <li>
+          <a
+            href={item.href}
+            class="group flex h-full flex-col overflow-hidden rounded-base border-2 border-border bg-secondary-background shadow-shadow transition-all hover:translate-x-boxShadowX hover:translate-y-boxShadowY hover:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            {item.image ? (
+              <img
+                src={item.image.src}
+                srcset={item.image.srcSet ?? undefined}
+                sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
+                width={item.image.width ?? undefined}
+                height={item.image.height ?? undefined}
+                alt={item.image.alt}
+                loading="lazy"
+                decoding="async"
+                class="aspect-square w-full border-b-2 border-border object-cover"
+              />
+            ) : (
+              <div class="aspect-square w-full border-b-2 border-border bg-main" aria-hidden="true" />
+            )}
+            <span class="px-3 py-2 font-serif font-heading leading-tight" set:html={item.label} />
+          </a>
+        </li>
+      ))}
+    </ul>
+  )
+}

@@ -1,6 +1,7 @@
 ---
 import { rewriteInternalLinks } from '@/lib/wp';
 import type { WPBlock } from '@/types/wp';
+import GalleryGrid from './GalleryGrid.astro';
 import { Button } from './ui/button';
 import { Separator } from './ui/separator';
 
@@ -23,6 +24,8 @@ const { blocks } = Astro.props;
       return <div set:html={rewriteInternalLinks(block.originalContent)} />;
     case 'core/list':
       return <div set:html={rewriteInternalLinks(block.dynamicContent)} />;
+    case 'fooplugins/foogallery':
+      return <GalleryGrid items={block.gallery ?? []} />;
     default:
       return null;
   }
