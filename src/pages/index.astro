@@ -1,12 +1,59 @@
 ---
 import BlockRenderer from '@/components/BlockRenderer.astro';
 import Layout from '@/layouts/Layout.astro';
-import { getFrontPage } from '@/lib/wp';
+import { getFrontPage, getPrimaryMenu } from '@/lib/wp';
 
 const page = await getFrontPage();
+const mythologies = (await getPrimaryMenu()).filter((item) => item.children.length > 0);
+
+/** Accent per mythology, keyed by hub path. Anything not listed gets the site gold. */
+const accents: Record<string, string> = {
+  '/mitologia-griega/': 'oklch(0.72 0.12 245)',
+  '/mitologia-nordica/': 'oklch(0.78 0.09 195)',
+  '/mitologia-egipcia/': 'oklch(0.84 0.15 82)',
+  '/mitologia-japonesa/': 'oklch(0.7 0.17 25)',
+};
 ---
 
 <Layout title={page.seo?.title || page.title} description={page.seo?.metaDesc}>
-  <h1 set:html={page.title} />
-  <BlockRenderer blocks={page.blocks} />
+  <section class="border-b-4 border-border bg-secondary-background px-4 py-12 sm:px-6 sm:py-16">
+    <div class="mx-auto max-w-wide">
+      <p class="mb-3 text-sm font-bold tracking-[0.2em] text-muted-foreground uppercase">
+        Dioses · Mitos · Criaturas · Lugares
+      </p>
+      <h1 class="max-w-3xl" set:html={page.title} />
+      <p class="mt-4 max-w-2xl text-xl text-muted-foreground">
+        Un recorrido por las leyendas y los personajes de las grandes mitologías de la historia.
+      </p>
+
+      <ul role="list" class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {
+          mythologies.map((item) => (
+            <li>
+              <a
+                href={item.href}
+                class="group flex h-full flex-col justify-between gap-6 rounded-base border-2 border-border p-5 text-ink no-underline shadow-shadow transition-all hover:translate-x-boxShadowX hover:translate-y-boxShadowY hover:shadow-none"
+                style={{ background: accents[item.href] ?? 'var(--main)' }}
+              >
+                <span class="font-serif text-2xl leading-tight font-heading">{item.label}</span>
+                <span class="text-sm font-bold">
+                  {item.children
+                    .map((section) => section.label.split(' ')[0])
+                    .filter((word, i, all) => all.indexOf(word) === i)
+                    .join(' · ')}{' '}
+                  <span class="inline-block transition-transform group-hover:translate-x-1" aria-hidden="true">
+                    →
+                  </span>
+                </span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <div class="pt-12">
+    <BlockRenderer blocks={page.blocks} />
+  </div>
 </Layout>

@@ -1,10 +1,62 @@
 ---
+import { getPrimaryMenu } from '@/lib/wp';
+
 const startYear = 2019;
 const currentYear = new Date().getFullYear();
+
+const menu = await getPrimaryMenu();
+/** Top-level entries with a submenu are the mythologies; the rest are site pages. */
+const mythologies = menu.filter((item) => item.children.length > 0);
+const sitePages = menu.filter((item) => item.children.length === 0);
+
+const legal = [
+  { label: 'Política de privacidad', href: '/politica-privacidad/' },
+  { label: 'Política de cookies', href: '/politica-de-cookies-ue/' },
+];
 ---
 
-<footer class="bg-blue-500 h-20">
-  <p>
-    Copyright © {`${startYear}–${currentYear}`} Mitologías del Mundo
-  </p>
+<footer class="mt-20 border-t-4 border-border bg-ink text-paper">
+  <div class="mx-auto grid max-w-wide gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-[2fr_1fr_1fr]">
+    <div class="max-w-sm">
+      <a href="/" class="font-serif text-2xl font-black text-paper no-underline hover:text-main">Mitologías del Mundo</a>
+      <p class="mt-3 text-base text-paper/80">
+        Mitos, dioses, criaturas y lugares de las grandes mitologías de la historia, contados de forma clara y
+        accesible.
+      </p>
+    </div>
+
+    <nav aria-label="Mitologías">
+      <h2 class="footer-heading">Mitologías</h2>
+      <ul role="list" class="footer-list">
+        {mythologies.map((item) => <li><a href={item.href}>{item.label}</a></li>)}
+      </ul>
+    </nav>
+
+    <nav aria-label="Sitio">
+      <h2 class="footer-heading">El sitio</h2>
+      <ul role="list" class="footer-list">
+        {[...sitePages, ...legal].map((item) => <li><a href={item.href}>{item.label}</a></li>)}
+      </ul>
+    </nav>
+  </div>
+
+  <div class="border-t-2 border-paper/20">
+    <p class="mx-auto max-w-wide px-4 py-5 text-sm text-paper/70 sm:px-6">
+      Copyright © {`${startYear}–${currentYear}`} Mitologías del Mundo
+    </p>
+  </div>
 </footer>
+
+<style>
+  @reference "../styles/global.css";
+
+  .footer-heading {
+    @apply mb-3 font-sans text-sm font-bold tracking-[0.2em] text-main uppercase;
+  }
+  .footer-list {
+    @apply space-y-2;
+  }
+  .footer-list a {
+    @apply text-paper underline decoration-paper/40 underline-offset-4 hover:bg-main hover:text-ink hover:decoration-ink;
+  }
+</style>

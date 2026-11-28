@@ -1,6 +1,232 @@
 ---
+import { ChevronDown, Menu, X } from 'lucide-react';
+import { getPrimaryMenu } from '@/lib/wp';
+import type { MenuItem } from '@/types/wp';
+
+const menu = await getPrimaryMenu();
+const current = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro.url.pathname}/`;
+
+const isCurrent = (item: MenuItem) => item.href === current;
+const containsCurrent = (item: MenuItem): boolean =>
+  isCurrent(item) || item.children.some(containsCurrent);
+
+/** "Más..." entries repeat their parent's link; show them as a "see all" link instead. */
+const isMore = (item: MenuItem) => /^más/i.test(item.label.trim());
+
+/** Plain links (Sobre nosotros, Contacto) sit at the right end of the desktop bar. */
+const firstPlainLink = menu.findIndex((item) => item.children.length === 0);
 ---
 
-<header class="bg-blue-500 h-20">
+<a
+  href="#contenido"
+  class="sr-only z-50 rounded-base border-2 border-border bg-main px-4 py-2 font-bold focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+>
+  Saltar al contenido
+</a>
 
+<header class="site-header border-b-4 border-border">
+  <div class="bg-main">
+    <div class="mx-auto flex max-w-wide items-center justify-between gap-4 px-4 py-3 sm:px-6 sm:py-4">
+      <a href="/" class="group flex items-center gap-3 text-ink no-underline" aria-label="Mitologías del Mundo, inicio">
+        <span
+          class="grid size-11 shrink-0 place-items-center rounded-base border-2 border-ink bg-ink font-serif text-2xl font-black text-main shadow-[3px_3px_0_0_var(--paper)] transition-transform group-hover:-rotate-6 sm:size-12 sm:text-3xl"
+          aria-hidden="true">M</span
+        >
+        <span class="flex flex-col leading-none">
+          <span class="font-serif text-2xl font-black tracking-tight sm:text-3xl">Mitologías</span>
+          <span class="mt-1 text-xs font-bold tracking-[0.25em] uppercase sm:text-sm">del Mundo</span>
+        </span>
+      </a>
+
+      <button
+        type="button"
+        class="nav-toggle group inline-flex items-center gap-2 rounded-base border-2 border-ink bg-secondary-background px-3 py-2 font-bold text-ink shadow-shadow transition-all active:translate-x-boxShadowX active:translate-y-boxShadowY active:shadow-none lg:hidden"
+        aria-controls="site-nav"
+        aria-expanded="false"
+      >
+        <Menu className="size-5 group-aria-expanded:hidden" aria-hidden="true" />
+        <X className="hidden size-5 group-aria-expanded:block" aria-hidden="true" />
+        Menú
+      </button>
+    </div>
+  </div>
+
+  <nav id="site-nav" class="site-nav bg-ink text-paper" aria-label="Principal">
+    <ul class="relative mx-auto flex max-w-wide flex-col px-4 py-2 sm:px-6 lg:flex-row lg:items-center lg:py-0" role="list">
+      {
+        menu.map((top, i) =>
+          top.children.length === 0 ? (
+            <li class:list={{ 'lg:ml-auto': i === firstPlainLink }}>
+              <a href={top.href} class="nav-top" aria-current={isCurrent(top) ? 'page' : undefined}>
+                {top.label}
+              </a>
+            </li>
+          ) : (
+            <li>
+              <details class="nav-group group/nav" name="site-nav">
+                <summary class="nav-top" data-active={containsCurrent(top) || undefined}>
+                  {top.label}
+                  <ChevronDown className="size-4 transition-transform group-open/nav:rotate-180" aria-hidden="true" />
+                </summary>
+
+                <div class="nav-panel">
+                  <a href={top.href} class="nav-panel-all" aria-current={isCurrent(top) ? 'page' : undefined}>
+                    Todo sobre la {top.label.toLowerCase()} →
+                  </a>
+                  <ul class="nav-panel-grid" role="list">
+                    {top.children.map((section) => (
+                      <li>
+                        <a href={section.href} class="nav-section" aria-current={isCurrent(section) ? 'page' : undefined}>
+                          {section.label}
+                        </a>
+                        {section.children.length > 0 && (
+                          <ul role="list">
+                            {section.children.map((link) => (
+                              <li>
+                                <a
+                                  href={link.href}
+                                  class:list={['nav-link', { 'nav-more': isMore(link) }]}
+                                  aria-current={isCurrent(link) ? 'page' : undefined}
+                                >
+                                  {isMore(link) ? `Ver más →` : link.label}
+                                </a>
+                                {link.children.length > 0 && (
+                                  <ul class="nav-sublist" role="list">
+                                    {link.children.map((sub) => (
+                                      <li>
+                                        <a
+                                          href={sub.href}
+                                          class:list={['nav-link', { 'nav-more': isMore(sub) }]}
+                                          aria-current={isCurrent(sub) ? 'page' : undefined}
+                                        >
+                                          {isMore(sub) ? `Ver más →` : sub.label}
+                                        </a>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                )}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </details>
+            </li>
+          ),
+        )
+      }
+    </ul>
+  </nav>
 </header>
+
+<style>
+  @reference "../styles/global.css";
+
+  /* Top-level items: links and <summary> toggles share one look. */
+  .nav-top {
+    @apply flex cursor-pointer list-none items-center justify-between gap-1.5 py-3 text-base font-bold text-paper no-underline select-none lg:px-2.5;
+    border-bottom: 1px solid color-mix(in oklch, var(--paper) 20%, transparent);
+  }
+  .nav-top::-webkit-details-marker {
+    display: none;
+  }
+  .nav-top:hover,
+  details[open] > .nav-top {
+    @apply text-main;
+  }
+  .nav-top[aria-current='page'],
+  .nav-top[data-active] {
+    @apply text-main underline decoration-2 underline-offset-8;
+  }
+
+  .nav-panel {
+    @apply pb-4 text-ink;
+  }
+  .nav-panel-all {
+    @apply mb-3 inline-block rounded-base border-2 border-ink bg-main px-3 py-1.5 font-bold text-ink no-underline shadow-[4px_4px_0_0_var(--paper)] transition-all hover:translate-x-boxShadowX hover:translate-y-boxShadowY hover:shadow-none;
+  }
+  .nav-panel-grid {
+    @apply grid gap-x-6 gap-y-4 rounded-base bg-secondary-background p-4 sm:grid-cols-2;
+  }
+  .nav-section {
+    @apply font-serif text-lg font-heading text-ink underline decoration-main decoration-4 underline-offset-4 hover:bg-main;
+  }
+  .nav-panel-grid ul {
+    @apply mt-1.5 space-y-0.5;
+  }
+  .nav-link {
+    @apply inline-block py-1 text-base text-link underline-offset-4 hover:bg-main hover:text-ink hover:underline lg:py-0.5;
+  }
+  .nav-more {
+    @apply font-bold text-ink;
+  }
+  .nav-sublist {
+    @apply ml-3 border-l-2 border-ink/20 pl-3;
+  }
+  .nav-panel [aria-current='page'] {
+    @apply bg-main text-ink;
+  }
+
+  @media (min-width: 64rem) {
+    .nav-top {
+      border-bottom: 0;
+    }
+    /* Desktop: each group opens a full-width panel below the nav bar. */
+    .nav-panel {
+      @apply absolute inset-x-4 top-full z-40 mt-1 rounded-base border-2 border-ink bg-secondary-background p-5 shadow-[6px_6px_0_0_var(--ink)] sm:inset-x-6;
+    }
+    .nav-panel-all {
+      @apply shadow-shadow;
+    }
+    .nav-panel-grid {
+      @apply p-0 lg:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))];
+    }
+  }
+
+  /* With JS, the mobile nav starts collapsed behind the toggle. Without it, it stays open. */
+  @media (max-width: 63.999rem) {
+    :global(.js) .site-nav:not(.is-open) {
+      display: none;
+    }
+  }
+  :global(html:not(.js)) .nav-toggle {
+    display: none;
+  }
+</style>
+
+<script>
+  const nav = document.getElementById('site-nav');
+  const toggle = document.querySelector<HTMLButtonElement>('.nav-toggle');
+  const groups = [...document.querySelectorAll<HTMLDetailsElement>('.nav-group')];
+
+  toggle?.addEventListener('click', () => {
+    const open = toggle.getAttribute('aria-expanded') !== 'true';
+    toggle.setAttribute('aria-expanded', String(open));
+    nav?.classList.toggle('is-open', open);
+  });
+
+  const closeAll = (except?: HTMLDetailsElement) => {
+    for (const group of groups) if (group !== except) group.open = false;
+  };
+
+  // Exclusive accordion for browsers without <details name> support.
+  for (const group of groups) {
+    group.addEventListener('toggle', () => group.open && closeAll(group));
+  }
+
+  document.addEventListener('click', (event) => {
+    if (!nav?.contains(event.target as Node)) closeAll();
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    const open = groups.find((group) => group.open);
+    if (open) {
+      open.open = false;
+      open.querySelector('summary')?.focus();
+    }
+  });
+</script>
