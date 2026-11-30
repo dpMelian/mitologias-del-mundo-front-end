@@ -4,7 +4,7 @@ import PageCardList from '@/components/PageCardList.astro';
 import PageTitle from '@/components/PageTitle.astro';
 import Layout from '@/layouts/Layout.astro';
 import { archivedCategories, categoryCrumbs, pageCards } from '@/lib/archive';
-import { getAllCategories, getAllPages } from '@/lib/wp';
+import { getAllCategories, getAllEntries } from '@/lib/wp';
 import type { WPCategory } from '@/types/wp';
 
 /**
@@ -26,17 +26,18 @@ export const getStaticPaths = (async () => {
 }) satisfies GetStaticPaths;
 
 const { category } = Astro.props as { category: WPCategory };
-const [categories, pages] = await Promise.all([getAllCategories(), getAllPages()]);
+// Entries, not just pages: "Sin categoría" holds the blog posts.
+const [categories, entries] = await Promise.all([getAllCategories(), getAllEntries()]);
 
 const crumbs = categoryCrumbs(category, categories).slice(0, -1);
 const children = archivedCategories(categories).filter((c) => c.parentId === category.id);
-const cards = pageCards(category.pageUris, pages);
+const cards = pageCards(category.pageUris, entries);
 ---
 
 <Layout title={`${category.name} - Mitologías del mundo`} description={category.description ?? undefined}>
-  <PageTitle title={category.name} crumbs={crumbs} eyebrow="Categoría">
-    {category.description && <p class="mt-6 text-lg text-muted-foreground">{category.description}</p>}
-    <p class="mt-6 text-base text-muted-foreground">
+  <PageTitle title={category.name} crumbs={crumbs} eyebrow="Categoría" width="wide">
+    {category.description && <p class="mt-6 max-w-measure font-prose text-xl text-muted-foreground">{category.description}</p>}
+    <p class="mt-5 text-base text-muted-foreground">
       {cards.length === 1 ? '1 artículo' : `${cards.length} artículos`}
     </p>
 
@@ -48,10 +49,10 @@ const cards = pageCards(category.pageUris, pages);
               <li>
                 <a
                   href={child.uri}
-                  class="press inline-flex items-center gap-2 rounded-base bg-main px-3 py-1.5 font-semibold text-ink no-underline"
+                  class="press inline-flex items-center gap-2 rounded-full bg-secondary-background px-4 py-2 font-semibold text-foreground no-underline hover:border-border"
                 >
                   {child.name}
-                  <span class="text-sm font-normal tabular-nums opacity-70">
+                  <span class="text-sm font-normal text-muted-foreground tabular-nums">
                     {child.pageUris.length}
                     <span class="sr-only">{child.pageUris.length === 1 ? 'artículo' : 'artículos'}</span>
                   </span>

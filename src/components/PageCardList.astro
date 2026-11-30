@@ -1,50 +1,58 @@
 ---
+import { coverScale } from '@/lib/images';
+import { getReadingTimes } from '@/lib/reading';
 import type { PageCard } from '@/types/wp';
+import PostDate from './PostDate.astro';
+import ReadingTime from './ReadingTime.astro';
 
 interface Props {
   cards: PageCard[];
 }
 
 const { cards } = Astro.props;
+const readingTimes = await getReadingTimes();
 ---
 
 <!--
   The link wraps only the title and stretches over the card with ::after, so a
   screen reader announces "Circe" instead of the whole excerpt as the link name.
 -->
-<ul role="list" class="mx-auto grid max-w-wide gap-5 px-4 sm:px-6 md:grid-cols-2">
+<ul role="list" class="mx-auto grid max-w-wide gap-4 px-4 sm:px-6 md:grid-cols-2 xl:grid-cols-3">
   {
     cards.map((card) => (
-      <li class="card-stretch press group relative flex gap-4 overflow-hidden rounded-base bg-secondary-background p-3 text-foreground sm:p-4">
+      <li class="card-stretch press group relative flex gap-4 rounded-base bg-background p-3 text-foreground hover:border-border sm:p-4">
         {card.image ? (
           <img
             src={card.image.src}
             srcset={card.image.srcSet ?? undefined}
-            sizes="128px"
+            sizes={`${Math.ceil(112 * coverScale(card.image, 1))}px`}
             width={card.image.width ?? undefined}
             height={card.image.height ?? undefined}
             alt=""
             loading="lazy"
             decoding="async"
-            class="size-24 shrink-0 rounded-base border-2 border-border object-cover sm:size-32"
+            class="size-22 shrink-0 rounded-sm object-cover sm:size-28"
           />
         ) : (
-          <div
-            class="grid size-24 shrink-0 place-items-center rounded-base border-2 border-border bg-main text-ink/70 sm:size-32"
-            aria-hidden="true"
-          >
+          <div class="grid size-22 shrink-0 place-items-center rounded-sm bg-main/25 text-foreground/40 sm:size-28" aria-hidden="true">
             <span class="phoenix-mark w-3/5" />
           </div>
         )}
-        <div class="min-w-0">
+        <div class="min-w-0 self-center">
           <h2 class="font-serif text-xl leading-tight font-heading">
             <a
               href={card.href}
-              class="card-stretch-link text-foreground underline decoration-main decoration-4 underline-offset-4 group-hover:decoration-foreground"
+              class="card-stretch-link text-foreground underline decoration-transparent decoration-2 underline-offset-4 transition-colors duration-150 group-hover:decoration-main"
               set:html={card.title}
             />
           </h2>
-          {card.excerpt && <p class="mt-2 line-clamp-3 text-base leading-snug text-muted-foreground">{card.excerpt}</p>}
+          {card.excerpt && <p class="mt-1.5 line-clamp-3 font-prose text-base leading-snug text-muted-foreground">{card.excerpt}</p>}
+          {(card.date || readingTimes.has(card.href)) && (
+            <p class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-semibold text-muted-foreground">
+              {card.date && <PostDate date={card.date} />}
+              {readingTimes.has(card.href) && <ReadingTime minutes={readingTimes.get(card.href)!} />}
+            </p>
+          )}
         </div>
       </li>
     ))

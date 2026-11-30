@@ -1,0 +1,32 @@
+---
+import PageCardList from '@/components/PageCardList.astro';
+import PageTitle from '@/components/PageTitle.astro';
+import Layout from '@/layouts/Layout.astro';
+import { pageCards } from '@/lib/archive';
+import { BLOG } from '@/lib/blog';
+import { getAllPosts } from '@/lib/wp';
+
+/**
+ * Every blog post, newest first, on one page. WordPress had no posts page:
+ * the live site only listed posts in a "Blog" widget, which the footer now
+ * replaces, and this is where its "Todas las entradas" link goes.
+ */
+const posts = await getAllPosts();
+const cards = pageCards(
+  posts.map((post) => post.uri),
+  posts,
+);
+---
+
+<Layout title={`${BLOG.label} - Mitologías del mundo`} description="Artículos sobre la mitología y su lugar en la cultura de hoy.">
+  <PageTitle title={BLOG.label} width="wide">
+    <p class="mt-6 max-w-measure font-prose text-xl text-muted-foreground">
+      Artículos sobre la mitología y su lugar en la cultura de hoy.
+    </p>
+    <p class="mt-5 text-base text-muted-foreground">
+      {cards.length === 1 ? '1 artículo' : `${cards.length} artículos`}
+    </p>
+  </PageTitle>
+
+  {cards.length > 0 ? <PageCardList cards={cards} /> : <p class="mx-auto max-w-wide px-4 sm:px-6">Todavía no hay artículos.</p>}
+</Layout>

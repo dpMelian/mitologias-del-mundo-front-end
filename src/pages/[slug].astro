@@ -1,26 +1,57 @@
 ---
 import type { GetStaticPaths } from 'astro';
+import ArticleOutline from '@/components/ArticleOutline.astro';
 import BlockRenderer from '@/components/BlockRenderer.astro';
+import OutlineDisclosure from '@/components/OutlineDisclosure.astro';
 import PageTitle from '@/components/PageTitle.astro';
+import PostDate from '@/components/PostDate.astro';
+import RelatedPages from '@/components/RelatedPages.astro';
 import Layout from '@/layouts/Layout.astro';
-import { pageCrumbs } from '@/lib/archive';
-import { getAllCategories, getAllPages } from '@/lib/wp';
-import type { WPPage } from '@/types/wp';
+import { pageCards, pageCrumbs, relatedPages, relatedPosts } from '@/lib/archive';
+import { isoDay, isPost, postCrumbs } from '@/lib/blog';
+import { coverScale, smallestSource } from '@/lib/images';
+import { pageOutline } from '@/lib/outline';
+import { getReadingTimes } from '@/lib/reading';
+import { getAllCategories, getAllEntries, getAllPages, getAllPosts } from '@/lib/wp';
+import type { WPPage, WPPost } from '@/types/wp';
 
 export const getStaticPaths = (async () => {
-  const pages = await getAllPages();
+  const [pages, posts] = await Promise.all([getAllPages(), getAllPosts()]);
 
-  // The front page is rendered by index.astro; don't duplicate it under its slug.
-  return pages
-    .filter((page) => !page.isFrontPage)
-    .map((page) => ({
-      params: { slug: page.slug },
-      props: { page },
-    }));
+  return [
+    // The front page is rendered by index.astro; don't duplicate it under its slug.
+    ...pages.filter((page) => !page.isFrontPage),
+    // Blog posts share the flat URL space (/%postname%/): /mitologia-videojuegos/.
+    ...posts,
+  ].map((page) => ({
+    params: { slug: page.slug },
+    props: { page },
+  }));
 }) satisfies GetStaticPaths;
 
-const { page } = Astro.props as { page: WPPage };
-const crumbs = pageCrumbs(page, await getAllCategories());
+const { page } = Astro.props as { page: WPPage | WPPost };
+const post = isPost(page) ? page : null;
+const [categories, entries, posts] = await Promise.all([getAllCategories(), getAllEntries(), getAllPosts()]);
+const crumbs = post ? postCrumbs() : pageCrumbs(page, categories);
+
+// Search results show the same image as archive cards, at thumbnail size
+// (72px square, so at least 144px for 2x screens, more for wide sources) instead
+// of the full-size file.
+const [card] = pageCards([page.uri], entries);
+const searchImage = card?.image ? smallestSource(card.image, Math.ceil(144 * coverScale(card.image, 1))) : null;
+
+/**
+ * The outline only helps once there are a few sections to jump between. On
+ * phones and tablets it is a collapsed list under the title, except on the hub
+ * pages whose hand-written table of contents (core/html) is right there.
+ */
+const outline = pageOutline(page);
+const showOutline = outline.length >= 3;
+const hasOwnToc = page.blocks.some((block) => block.name === 'core/html' && block.originalContent?.includes('tabladecontenidos'));
+const related = post ? relatedPosts(post, posts) : relatedPages(page as WPPage, categories, entries);
+const readingMinutes = (await getReadingTimes()).get(page.uri);
+/** Worth a mention when the post was edited on a later day than it went out. */
+const updated = post && isoDay(post.modified) > isoDay(post.date) ? post.modified : null;
 ---
 
 <Layout
@@ -28,8 +59,64 @@ const crumbs = pageCrumbs(page, await getAllCategories());
   description={page.seo?.metaDesc}
   canonical={page.seo?.canonical}
 >
-  <article>
-    <PageTitle title={page.title} crumbs={crumbs} />
-    <BlockRenderer blocks={page.blocks} />
-  </article>
+  {/*
+    Wide screens: outline | article | related, like a reference work. Below
+    that, one column with the related list after the text. The article column
+    is the reading measure itself, so its own side padding goes at xl.
+  */}
+  <div
+    class="article-layout mx-auto max-w-wide xl:grid xl:grid-cols-[minmax(0,11rem)_minmax(0,42rem)_minmax(0,17rem)] xl:justify-between xl:gap-x-12 xl:px-6"
+  >
+    {showOutline ? <ArticleOutline entries={outline} /> : <div class="hidden xl:block" aria-hidden="true" />}
+
+    {/* Articles are the only pages in the search index (see integrations/pagefind.ts). */}
+    <article data-pagefind-body class="article-main min-w-0">
+      {searchImage && <span hidden data-pagefind-meta="image[data-src]" data-src={searchImage}></span>}
+      <PageTitle title={page.title} crumbs={crumbs} readingMinutes={readingMinutes}>
+        {
+          post && (
+            <p slot="meta" class="text-sm font-semibold text-muted-foreground" data-pagefind-ignore>
+              <PostDate date={post.date} />
+              {post.author && (
+                <>
+                  <span aria-hidden="true"> · </span>
+                  <span>por {post.author}</span>
+                </>
+              )}
+              {updated && (
+                <>
+                  <span aria-hidden="true"> · </span>
+                  <span>
+                    actualizado el <PostDate date={updated} />
+                  </span>
+                </>
+              )}
+            </p>
+          )
+        }
+        {showOutline && !hasOwnToc && <OutlineDisclosure entries={outline} />}
+      </PageTitle>
+      <BlockRenderer blocks={page.blocks} />
+    </article>
+
+    {
+      related && (
+        <div class="mx-auto mt-16 max-w-[calc(var(--measure)+3rem)] px-4 sm:px-6 xl:mt-0 xl:max-w-none xl:px-0">
+          <RelatedPages related={related} />
+        </div>
+      )
+    }
+  </div>
 </Layout>
+
+<style>
+  @reference "../styles/global.css";
+
+  /* In the three-column grid the column already is the measure. */
+  @media (min-width: 80rem) {
+    .article-main > :global(header),
+    .article-main > :global(.wp-content) {
+      @apply px-0;
+    }
+  }
+</style>

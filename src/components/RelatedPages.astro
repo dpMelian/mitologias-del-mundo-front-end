@@ -1,0 +1,75 @@
+---
+import type { RelatedPages } from '@/lib/archive';
+import { coverScale, smallestSource } from '@/lib/images';
+import { getReadingTimes } from '@/lib/reading';
+import ReadingTime from './ReadingTime.astro';
+
+interface Props {
+  related: RelatedPages;
+}
+
+const { related } = Astro.props;
+const { name, href, count, cards, hasMore } = related;
+const readingTimes = await getReadingTimes();
+---
+
+{/*
+  "Más en Dioses del olimpo": other pages from the article's category (or,
+  beside a blog post, "Más en Blog": the newest other posts). Beside
+  the text on wide screens, after it on narrower ones. On wide screens the
+  aside itself is sticky, so its parent must be the stretched grid cell. Rows
+  use the stretched-link pattern; thumbnails are decorative.
+*/}
+<aside class="related-pages xl:sticky xl:top-0 xl:pt-14 xl:pb-8" aria-labelledby="related-title" data-pagefind-ignore>
+  <div class="rounded-base border border-rule bg-secondary-background p-5">
+    <h2 id="related-title" class="font-serif text-xl leading-tight font-heading">
+      <span class="eyebrow mb-1 block">Más en</span>
+      {name}
+    </h2>
+    <ul role="list" class="mt-3 grid gap-x-6 divide-y divide-rule sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-1 xl:divide-y">
+      {
+        cards.map((card) => (
+          <li class="card-stretch group relative flex items-center gap-3 rounded-sm py-2.5">
+            {card.image ? (
+              <img
+                src={smallestSource(card.image, Math.ceil(112 * coverScale(card.image, 1)))}
+                alt=""
+                width="56"
+                height="56"
+                loading="lazy"
+                decoding="async"
+                class="size-14 shrink-0 rounded-sm object-cover"
+              />
+            ) : (
+              <span class="grid size-14 shrink-0 place-items-center rounded-sm bg-main/25 text-foreground/40" aria-hidden="true">
+                <span class="phoenix-mark w-3/5" />
+              </span>
+            )}
+            <div class="min-w-0">
+              <a
+                href={card.href}
+                class="card-stretch-link font-serif text-base leading-tight font-heading text-foreground underline decoration-transparent decoration-2 underline-offset-4 transition-colors duration-150 group-hover:decoration-main"
+                set:html={card.title}
+              />
+              {readingTimes.has(card.href) && (
+                <p class="mt-0.5 text-sm text-muted-foreground">
+                  <ReadingTime minutes={readingTimes.get(card.href)!} />
+                </p>
+              )}
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+    {
+      hasMore && (
+        <a
+          href={href}
+          class="mt-1 inline-block py-3 text-sm font-semibold text-foreground underline decoration-main decoration-2 underline-offset-4 hover:decoration-[3px]"
+        >
+          Ver los {count} artículos<span class="sr-only">: {name}</span> <span aria-hidden="true">→</span>
+        </a>
+      )
+    }
+  </div>
+</aside>

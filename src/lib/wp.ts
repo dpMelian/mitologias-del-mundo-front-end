@@ -1,7 +1,8 @@
-import type { GalleryItem, MenuItem, WPCategory, WPImage, WPPage } from '@/types/wp';
+import type { GalleryItem, MenuItem, WPCategory, WPEntry, WPImage, WPPage, WPPost } from '@/types/wp';
 import { GraphQLClient } from 'graphql-request';
 import { parseFooGallery } from './foogallery';
 import { attachmentIds, enhanceImages } from './images';
+import { addHeadingIds } from './outline';
 
 const WP_DOMAIN: string = import.meta.env.WP_DOMAIN;
 
@@ -54,26 +55,49 @@ async function fetchAll<T>(
 
 /** In dev, cached data expires so WordPress edits show up without a restart. */
 const DEV_CACHE_TTL_MS = 60_000;
-let pagesCache: { promise: Promise<WPPage[]>; at: number } | undefined;
+
+interface SiteContent {
+  pages: WPPage[];
+  /** Newest first. */
+  posts: WPPost[];
+  /** Pages, then posts. One array per fetch, so callers can cache on its identity. */
+  entries: WPEntry[];
+}
+
+let contentCache: { promise: Promise<SiteContent>; at: number } | undefined;
 
 /**
- * Fetches every published page, with FooGallery blocks resolved into `gallery`.
- * Memoized so all routes share one fetch: for the whole build in production,
- * for `DEV_CACHE_TTL_MS` in dev.
+ * Fetches every published page and blog post, with FooGallery blocks resolved
+ * into `gallery`. Memoized so all routes share one fetch: for the whole build
+ * in production, for `DEV_CACHE_TTL_MS` in dev.
  */
-export function getAllPages(): Promise<WPPage[]> {
-  const expired = import.meta.env.DEV && pagesCache && Date.now() - pagesCache.at > DEV_CACHE_TTL_MS;
+function getContent(): Promise<SiteContent> {
+  const expired = import.meta.env.DEV && contentCache && Date.now() - contentCache.at > DEV_CACHE_TTL_MS;
 
-  if (!pagesCache || expired) {
-    const promise = loadPages();
-    pagesCache = { promise, at: Date.now() };
+  if (!contentCache || expired) {
+    const promise = loadContent();
+    contentCache = { promise, at: Date.now() };
     // Don't cache failures (e.g. WordPress briefly unreachable).
     promise.catch(() => {
-      if (pagesCache?.promise === promise) pagesCache = undefined;
+      if (contentCache?.promise === promise) contentCache = undefined;
     });
   }
 
-  return pagesCache.promise;
+  return contentCache.promise;
+}
+
+export async function getAllPages(): Promise<WPPage[]> {
+  return (await getContent()).pages;
+}
+
+/** Blog posts, newest first. */
+export async function getAllPosts(): Promise<WPPost[]> {
+  return (await getContent()).posts;
+}
+
+/** Pages and posts together, for anything that looks entries up by URI (category archives, cards). */
+export async function getAllEntries(): Promise<WPEntry[]> {
+  return (await getContent()).entries;
 }
 
 export async function getFrontPage(): Promise<WPPage> {
@@ -82,22 +106,57 @@ export async function getFrontPage(): Promise<WPPage> {
   return front;
 }
 
-async function loadPages(): Promise<WPPage[]> {
-  const pages = await fetchAll<WPPage>(
-    `
-      ${PAGE_FIELDS}
-      query AllPages($after: String) {
-        pages(first: 100, after: $after) {
-          pageInfo { hasNextPage endCursor }
-          nodes { ...PageFields }
-        }
-      }
-    `,
-    (data) => data.pages,
-  );
+interface WPPostNode extends Omit<WPPost, 'author'> {
+  author: { node: { name: string } } | null;
+}
 
-  await Promise.all([resolveGalleries(pages), resolveImages(pages)]);
-  return pages;
+async function loadContent(): Promise<SiteContent> {
+  const [pages, postNodes] = await Promise.all([
+    fetchAll<WPPage>(
+      `
+        ${PAGE_FIELDS}
+        query AllPages($after: String) {
+          pages(first: 100, after: $after) {
+            pageInfo { hasNextPage endCursor }
+            nodes { ...PageFields }
+          }
+        }
+      `,
+      (data) => data.pages,
+    ),
+    fetchAll<WPPostNode>(
+      `
+        query AllPosts($after: String) {
+          posts(first: 100, after: $after, where: { orderby: { field: DATE, order: DESC } }) {
+            pageInfo { hasNextPage endCursor }
+            nodes {
+              id
+              title
+              slug
+              uri
+              date
+              modified
+              author { node { name } }
+              blocks {
+                name
+                originalContent
+                dynamicContent
+              }
+            }
+          }
+        }
+      `,
+      (data) => data.posts,
+    ),
+  ]);
+
+  const posts: WPPost[] = postNodes.map(({ author, ...post }) => ({ ...post, author: author?.node.name ?? null }));
+  const entries: WPEntry[] = [...pages, ...posts];
+
+  // Galleries in either kind may link to the other, so both are resolved together.
+  await Promise.all([resolveGalleries(entries), resolveImages(entries)]);
+  addHeadingIds(entries);
+  return { pages, posts, entries };
 }
 
 // ---------------------------------------------------------------------------
@@ -111,9 +170,9 @@ interface WPCategoryNode extends Omit<WPCategory, 'pageUris'> {
 let categoriesCache: Promise<WPCategory[]> | undefined;
 
 /**
- * Every category with the URIs of its pages. The largest category has ~50
- * pages, well under the 100-node cap, so `contentNodes` isn't paginated; the
- * check below fails the build if that stops being true.
+ * Every category with the URIs of its pages and posts. The largest category
+ * has ~50 entries, well under the 100-node cap, so `contentNodes` isn't
+ * paginated; the check below fails the build if that stops being true.
  */
 export function getAllCategories(): Promise<WPCategory[]> {
   categoriesCache ??= loadCategories().catch((error) => {
@@ -136,7 +195,7 @@ async function loadCategories(): Promise<WPCategory[]> {
             uri
             parentId
             description
-            contentNodes(first: 100, where: { contentTypes: [PAGE] }) {
+            contentNodes(first: 100, where: { contentTypes: [PAGE, POST] }) {
               nodes { uri }
             }
           }
@@ -257,7 +316,7 @@ async function getMediaItems(ids: number[]): Promise<Map<number, WPMediaNode>> {
  * links become root-relative, labels come from the linked page's title, and
  * images use the full-size attachment (with srcset) instead of the 150px crop.
  */
-async function resolveGalleries(pages: WPPage[]): Promise<void> {
+async function resolveGalleries(pages: WPEntry[]): Promise<void> {
   const galleryBlocks = pages.flatMap((page) =>
     page.blocks.filter((block) => block.name === 'fooplugins/foogallery'),
   );
@@ -301,8 +360,8 @@ async function resolveGalleries(pages: WPPage[]): Promise<void> {
  * blocks (see `lib/images.ts`). The first image on each page stays eager
  * because it may be the largest contentful paint.
  */
-async function resolveImages(pages: WPPage[]): Promise<void> {
-  const imageBlocks = (page: WPPage) => page.blocks.filter((block) => block.name === 'core/image');
+async function resolveImages(pages: WPEntry[]): Promise<void> {
+  const imageBlocks = (page: WPEntry) => page.blocks.filter((block) => block.name === 'core/image');
   const ids = [...new Set(pages.flatMap((page) => imageBlocks(page).flatMap((b) => attachmentIds(b.originalContent))))];
   if (ids.length === 0) return;
 

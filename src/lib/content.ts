@@ -44,7 +44,8 @@ function fixLink(a: HTMLElement) {
   rel.add('noopener');
   rel.add('noreferrer');
   a.setAttribute('rel', [...rel].join(' '));
-  a.insertAdjacentHTML('beforeend', `<span class="sr-only"> ${NEW_TAB_NOTE}</span>`);
+  // Kept out of the search index, or it shows up in result excerpts.
+  a.insertAdjacentHTML('beforeend', `<span class="sr-only" data-pagefind-ignore> ${NEW_TAB_NOTE}</span>`);
 }
 
 /**

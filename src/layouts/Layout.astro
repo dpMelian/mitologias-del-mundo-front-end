@@ -1,9 +1,19 @@
 ---
 import '@fontsource-variable/atkinson-hyperlegible-next/index.css';
-import '@fontsource-variable/fraunces/index.css';
+// Fraunces with its optical-size axis: display cuts for titles, sturdier ones for card titles.
+import '@fontsource-variable/fraunces/opsz.css';
+import '@fontsource-variable/source-serif-4/index.css';
+import '@fontsource-variable/source-serif-4/wght-italic.css';
 import '@/styles/global.css';
 import Footer from '@/components/Footer.astro';
 import Header from '@/components/Header.astro';
+/*
+ * Preloaded: the Latin subsets every page shows above the fold (article text and
+ * titles), so phones on slow connections don't reflow the opening lines when the
+ * fonts swap in. Same files as the @font-face rules above, so they're fetched once.
+ */
+import frauncesUrl from '@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2?url';
+import sourceSerifUrl from '@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2?url';
 
 interface Props {
   title: string;
@@ -19,12 +29,15 @@ const { title, description, canonical } = Astro.props;
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="preload" href={sourceSerifUrl} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={frauncesUrl} as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon-64.png" type="image/png" sizes="64x64" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <meta name="generator" content={Astro.generator} />
-    <meta name="theme-color" content="#fbc044" />
+    {/* The chrome's colour: brand navy, or the page's deep navy in dark mode (set below and in Header.astro). */}
+    <meta name="theme-color" content="#0b3954" />
     <!--
       Runs before first paint: marks JS as available (the mobile nav relies on it)
       and applies the theme, so dark mode never flashes light. Keep in sync with
@@ -40,7 +53,7 @@ const { title, description, canonical } = Astro.props;
         } catch {}
         const dark = stored ? stored === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
         root.classList.toggle('dark', dark);
-        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#1f242e' : '#fbc044');
+        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#081520' : '#0b3954');
       })();
     </script>
     <title>{title}</title>

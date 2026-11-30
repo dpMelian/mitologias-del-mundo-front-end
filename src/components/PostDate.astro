@@ -1,0 +1,14 @@
+---
+import { formatDate, isoDay } from '@/lib/blog';
+
+interface Props {
+  /** A WordPress date, e.g. `2020-11-23T00:57:47`. */
+  date: string;
+  class?: string;
+}
+
+const { date, class: className } = Astro.props;
+---
+
+{/* "23 de noviembre de 2020", machine-readable as 2020-11-23. */}
+<time datetime={isoDay(date)} class={className}>{formatDate(date)}</time>

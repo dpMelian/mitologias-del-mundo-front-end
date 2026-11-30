@@ -1,84 +1,208 @@
 ---
+import { getImage } from 'astro:assets';
+import { ArrowUpRight, Search } from 'lucide-react';
+import heroArt from '@/assets/hero.jpg';
 import BlockRenderer from '@/components/BlockRenderer.astro';
 import Layout from '@/layouts/Layout.astro';
 import { firstContentImage } from '@/lib/archive';
-import { getAllPages, getFrontPage, getPrimaryMenu } from '@/lib/wp';
+import { NEW_TAB_NOTE } from '@/lib/content';
+import { coverScale } from '@/lib/images';
+import { mythologies, rootCategory } from '@/lib/menu';
+import { getAllCategories, getAllPages, getFrontPage, getPrimaryMenu } from '@/lib/wp';
 
-const page = await getFrontPage();
-const pages = await getAllPages();
+const [page, pages, categories, menu] = await Promise.all([
+  getFrontPage(),
+  getAllPages(),
+  getAllCategories(),
+  getPrimaryMenu(),
+]);
 const byUri = new Map(pages.map((p) => [p.uri, p]));
 
 /**
- * One card per mythology hub, illustrated with the hub's lead artwork (e.g. the
- * Olympus painting on /mitologia-griega/). The FooGallery right below already
- * shows the hubs' tile images, so the hero uses a different picture.
+ * One card per mythology, in menu order. More mythologies are planned, so
+ * nothing here depends on how many there are: the hero has no cards, and the
+ * grid wraps. Each card shows the hub's lead artwork (e.g. the Olympus
+ * painting on /mitologia-griega/), its article count and its sections.
  */
-const mythologies = (await getPrimaryMenu())
-  .filter((item) => item.children.length > 0)
-  .map((item) => {
-    const hub = byUri.get(item.href);
-    const topics = item.children
-      .map((section) => section.label.split(' ')[0])
-      .filter((word, i, all) => all.indexOf(word) === i);
-    return { ...item, topics, image: hub ? firstContentImage(hub) : null };
-  });
+const myths = mythologies(menu).map((myth) => {
+  const hub = byUri.get(myth.href);
+  return {
+    ...myth,
+    image: hub ? firstContentImage(hub) : null,
+    count: rootCategory(myth, categories)?.pageUris.length ?? 0,
+  };
+});
+const articleCount = new Set(myths.flatMap((m) => rootCategory(m, categories)?.pageUris ?? [])).size;
 
-/** The sources are wide banners cropped to 4:3 (2:1 on phones), so each box needs a file about twice its width. */
-const heroSizes = '(min-width: 1024px) 32rem, 100vw';
+/**
+ * Two columns on phones, three on tablets, four from lg (about 296px each).
+ * The sources are wide banners cropped to 4:3, so each is drawn wider than its
+ * card by `coverScale`, and `sizes` must say so or phones get a blurry file.
+ */
+const cardSizes = (image: { width: number | null; height: number | null }) => {
+  const scale = coverScale(image, 4 / 3);
+  return `(min-width: 1024px) ${Math.ceil(296 * scale)}px, (min-width: 640px) ${Math.ceil(33 * scale)}vw, ${Math.ceil(50 * scale)}vw`;
+};
+
+/**
+ * The hero painting ("Imagen de la cabecera" on the live site, a photo by
+ * mark6mauno), resized to WebP at build time (AVIF came out larger for this
+ * painting). It is drawn as tall as the band (about 540px), so `object-cover`
+ * makes it at least ~1000px wide; wider on very wide screens.
+ */
+const HERO_SIZES = '(min-width: 2200px) 60vw, 1040px';
+const hero = await getImage({ src: heroArt, widths: [1000, 1400, 1800, 2400], format: 'webp', quality: 70 });
+
+/** Front-page galleries that only repeat the mythology cards are left out. */
+const hubs = new Set(myths.map((m) => m.href));
+const blocks = page.blocks.filter(
+  (block) => !(block.name === 'fooplugins/foogallery' && (block.gallery ?? []).every((tile) => hubs.has(tile.href))),
+);
 ---
 
 <Layout title={page.seo?.title || page.title} description={page.seo?.metaDesc}>
-  <section class="border-b-4 border-border bg-secondary-background px-4 py-12 sm:px-6 sm:py-16">
-    <div class="mx-auto max-w-wide">
-      <p class="mb-3 text-base font-semibold text-muted-foreground">Dioses, mitos, criaturas y lugares</p>
-      <h1 class="max-w-3xl" set:html={page.title} />
-      <p class="mt-4 max-w-2xl text-xl text-muted-foreground">
-        Un recorrido por las leyendas y los personajes de las grandes mitologías de la historia.
-      </p>
-
-      <ul role="list" class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+  {/*
+    Search-first hero. Kept short on phones (over half the readers), so the
+    first row of mythologies shows on the first screen.
+  */}
+  <section class="on-chrome relative overflow-hidden bg-chrome text-chrome-foreground dark:border-b dark:border-rule">
+    {/*
+      The original site's header painting, from lg up: it fills the band to the
+      right of the text and fades into the navy, so the text never sits on it.
+      Phones keep the plain band (the first row of mythologies has to fit on
+      their first screen) and never download it: no source matches below lg.
+    */}
+    <div class="hero-art pointer-events-none absolute inset-y-0 right-0 hidden lg:block" aria-hidden="true">
+      <picture class="block size-full">
+        <source media="(min-width: 1024px)" type="image/webp" srcset={hero.srcSet.attribute} sizes={HERO_SIZES} />
+        <img
+          src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+          alt=""
+          width={heroArt.width}
+          height={heroArt.height}
+          decoding="async"
+          fetchpriority="high"
+          class="size-full object-cover"
+        />
+      </picture>
+    </div>
+    {/* The live site credited it in a "Créditos" widget; here the credit sits on the painting. */}
+    <p class="absolute right-4 bottom-3 hidden text-xs lg:block">
+      <a
+        href="https://flic.kr/p/hve3QV"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex items-center gap-1 rounded-sm bg-chrome px-2 py-1 text-chrome-foreground/80 underline decoration-chrome-foreground/40 underline-offset-2 transition-colors duration-150 hover:text-chrome-foreground hover:decoration-main"
+      >
+        Imagen: mark6mauno
+        <ArrowUpRight className="size-3 shrink-0" aria-hidden="true" />
+        <span class="sr-only"> {NEW_TAB_NOTE}</span>
+      </a>
+    </p>
+    <div class="relative mx-auto max-w-wide px-4 pt-8 pb-10 sm:px-6 sm:pt-14 sm:pb-16 lg:py-20">
+      {/* Narrower from lg, where the painting takes the rest of the band. */}
+      <div class="max-w-2xl lg:max-w-xl">
+        <p class="text-sm font-semibold text-main sm:text-base">Enciclopedia de mitología</p>
+        <h1 class="mt-3 text-[clamp(2.375rem,1.6rem+3.6vw,4.75rem)] text-chrome-foreground sm:mt-4" set:html={page.title} />
+        <p class="mt-4 font-prose text-lg leading-relaxed text-chrome-foreground/80 sm:mt-6 sm:text-xl">
+          Dioses, héroes, criaturas y lugares de las grandes mitologías de la historia, explicados con claridad.
+        </p>
+        <button
+          type="button"
+          class="mt-6 flex h-14 w-full max-w-xl items-center gap-3 rounded-base border border-chrome-foreground/30 bg-chrome-foreground/[0.06] px-4 text-left text-chrome-foreground/80 transition-colors duration-150 ease-(--ease) hover:border-chrome-foreground/70 hover:text-chrome-foreground sm:mt-9"
+          data-search-trigger
+          aria-haspopup="dialog"
+          aria-expanded="false"
+        >
+          <Search className="size-5 shrink-0" aria-hidden="true" />
+          <span class="truncate">Busca dioses, mitos, criaturas…</span>
+          <kbd
+            class="search-shortcut ml-auto hidden rounded-sm border border-chrome-foreground/30 px-1.5 font-sans text-xs leading-5 sm:inline"
+            aria-hidden="true">Ctrl K</kbd
+          >
+        </button>
         {
-          mythologies.map((item, i) => (
-            <li>
-              <a
-                href={item.href}
-                class="press group flex h-full flex-col overflow-hidden rounded-base bg-background text-foreground no-underline hover:bg-main hover:text-ink"
-              >
-                {item.image ? (
-                  <img
-                    src={item.image.src}
-                    srcset={item.image.srcSet ?? undefined}
-                    sizes={heroSizes}
-                    width={item.image.width ?? undefined}
-                    height={item.image.height ?? undefined}
-                    alt=""
-                    loading={i < 2 ? 'eager' : 'lazy'}
-                    decoding="async"
-                    class="aspect-[2/1] w-full sm:aspect-[4/3] border-b-2 border-border object-cover"
-                  />
-                ) : (
-                  <div
-                    class="grid aspect-[2/1] w-full sm:aspect-[4/3] place-items-center border-b-2 border-border bg-main text-ink/70"
-                    aria-hidden="true"
-                  >
-                    <span class="phoenix-mark w-1/3" />
-                  </div>
-                )}
-                <span class="flex flex-1 flex-col justify-between gap-3 p-4">
-                  <span class="font-serif text-2xl leading-tight font-heading">{item.label}</span>
-                  <span class="text-sm text-muted-foreground group-hover:text-ink">
-                    {item.topics.join(' · ')}
-                  </span>
-                </span>
-              </a>
-            </li>
-          ))
+          articleCount > 0 && (
+            <p class="mt-4 text-sm text-chrome-foreground/75">
+              {articleCount} artículos sobre {myths.length} mitologías
+            </p>
+          )
         }
-      </ul>
+      </div>
     </div>
   </section>
 
-  <div class="pt-12">
-    <BlockRenderer blocks={page.blocks} />
-  </div>
+  <section id="mitologias" class="mx-auto max-w-wide px-4 pt-10 sm:px-6 sm:pt-16" aria-labelledby="mitologias-titulo">
+    <h2 id="mitologias-titulo">Mitologías</h2>
+    <span class="title-rule mt-4" aria-hidden="true"></span>
+
+    <ul role="list" class="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+      {
+        myths.map((myth, i) => (
+          <li class="card-stretch press group relative flex flex-col overflow-hidden rounded-base bg-secondary-background text-foreground hover:border-border">
+            {myth.image ? (
+              <img
+                src={myth.image.src}
+                srcset={myth.image.srcSet ?? undefined}
+                sizes={cardSizes(myth.image)}
+                width={myth.image.width ?? undefined}
+                height={myth.image.height ?? undefined}
+                alt=""
+                loading={i < 4 ? 'eager' : 'lazy'}
+                decoding="async"
+                class="aspect-[4/3] w-full object-cover"
+              />
+            ) : (
+              <div class="grid aspect-[4/3] w-full place-items-center bg-main/25 text-foreground/40" aria-hidden="true">
+                <span class="phoenix-mark w-1/3" />
+              </div>
+            )}
+            <div class="flex flex-1 flex-col px-3 pt-2.5 pb-3 sm:px-4 sm:pt-3 sm:pb-4">
+              <h3 class="font-serif text-lg leading-tight font-heading sm:text-xl">
+                <a
+                  href={myth.href}
+                  class="card-stretch-link text-foreground underline decoration-transparent decoration-2 underline-offset-4 transition-colors duration-150 group-hover:decoration-main"
+                >
+                  {myth.label}
+                </a>
+              </h3>
+              {myth.count > 0 && (
+                <p class="mt-1 text-sm text-muted-foreground">{myth.count === 1 ? '1 artículo' : `${myth.count} artículos`}</p>
+              )}
+              {/* Phones: the whole card is one big target; the sections are on the hub page. */}
+              <ul role="list" class="relative z-10 mt-3 hidden flex-wrap gap-x-3 gap-y-1 text-[0.9375rem] sm:flex">
+                {myth.sections.map((section) => (
+                  <li>
+                    <a
+                      href={section.href}
+                      class="inline-block py-0.5 text-muted-foreground underline decoration-rule underline-offset-4 transition-colors duration-150 hover:text-foreground hover:decoration-main hover:decoration-2"
+                    >
+                      {section.short}
+                      {section.rest && <span class="sr-only"> {section.rest}</span>}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="pt-14 sm:pt-20" aria-label="Sobre las mitologías del mundo">
+    <BlockRenderer blocks={blocks} />
+  </section>
 </Layout>
+
+<style>
+  /*
+   * From just past the text column (the container's left edge, its 1.5rem
+   * padding and the 36rem column) to the band's right edge, at any screen
+   * width. The left 10rem fade into the navy; nothing of it reaches the text.
+   */
+  .hero-art {
+    left: calc(max(0px, (100% - var(--wide)) / 2) + 38rem);
+    mask-image: linear-gradient(to right, transparent, black 10rem);
+  }
+</style>

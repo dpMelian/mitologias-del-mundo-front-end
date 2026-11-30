@@ -1,0 +1,52 @@
+---
+import type { OutlineEntry } from '@/lib/outline';
+
+interface Props {
+  entries: OutlineEntry[];
+}
+
+const { entries } = Astro.props;
+---
+
+{/*
+  The article outline for phones and tablets (below xl, where the sticky
+  sidebar outline is hidden): collapsed under the title so it costs one 48px
+  row, with full-width rows of at least 44px when open. Only one of the two
+  outlines is ever displayed, so the shared label never repeats for screen readers.
+*/}
+<nav class="mt-8 xl:hidden" aria-label="En esta página" data-pagefind-ignore>
+  <details class="group/outline rounded-base border border-rule bg-secondary-background">
+    <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-semibold [&::-webkit-details-marker]:hidden">
+      <span>
+        En esta página
+        <span class="font-normal text-muted-foreground"> · {entries.length} secciones</span>
+      </span>
+      <svg
+        class="size-5 shrink-0 transition-transform duration-150 group-open/outline:rotate-180 motion-reduce:transition-none"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="m6 9 6 6 6-6" />
+      </svg>
+    </summary>
+    <ol role="list" class="divide-y divide-rule border-t border-rule px-4">
+      {
+        entries.map((entry) => (
+          <li>
+            <a
+              href={`#${entry.id}`}
+              class="flex min-h-11 items-center py-2 text-base leading-snug text-foreground underline decoration-transparent decoration-2 underline-offset-4 hover:decoration-main"
+            >
+              {entry.label}
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </details>
+</nav>

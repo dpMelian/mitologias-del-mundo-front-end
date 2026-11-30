@@ -1,135 +1,200 @@
 ---
-import { ChevronDown, Menu, Moon, Sun, X } from 'lucide-react';
-import { getPrimaryMenu } from '@/lib/wp';
+import { ChevronDown, Menu, Moon, Search, Sun, X } from 'lucide-react';
+import { mythologies, rootCategory, sitePages } from '@/lib/menu';
+import { getAllCategories, getPrimaryMenu } from '@/lib/wp';
 import type { MenuItem } from '@/types/wp';
 
-const menu = await getPrimaryMenu();
+const [menu, categories] = await Promise.all([getPrimaryMenu(), getAllCategories()]);
 const current = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro.url.pathname}/`;
 
-const isCurrent = (item: MenuItem) => item.href === current;
+const isCurrent = (item: { href: string }) => item.href === current;
 const containsCurrent = (item: MenuItem): boolean =>
   isCurrent(item) || item.children.some(containsCurrent);
 
 /**
- * "Más..." entries repeat their parent's link; show them as a "see all" link
- * instead. "Ver más" repeats in every column, so a hidden suffix names the section.
+ * The mythology list grows (more are planned), so the bar has one "Mitologías"
+ * panel that holds any number of them, never one entry per mythology.
  */
-const isMore = (item: MenuItem) => /^más/i.test(item.label.trim());
-
-/** Plain links (Sobre nosotros, Contacto) sit at the right end of the desktop bar. */
-const firstPlainLink = menu.findIndex((item) => item.children.length === 0);
+const myths = mythologies(menu);
+const pages = sitePages(menu);
+/** The mythology the current page belongs to, if any. */
+const currentMyth = menu.find((item) => item.children.length > 0 && containsCurrent(item))?.href;
+const articleCount = new Set(myths.flatMap((m) => rootCategory(m, categories)?.pageUris ?? [])).size;
 ---
 
 <a
   href="#contenido"
-  class="sr-only z-50 rounded-base border-2 border-border bg-main px-4 py-2 font-semibold text-ink focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+  class="sr-only z-50 rounded-base bg-main px-4 py-2 font-semibold text-ink focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
 >
   Saltar al contenido
 </a>
 
-<header class="site-header border-b-4 border-border">
-  <div class="bg-brand-bar text-brand-bar-foreground">
-    <div class="mx-auto flex max-w-wide items-center justify-between gap-4 px-4 py-2 sm:px-6">
-      <a href="/" class="block rounded-base no-underline" aria-label="Mitologías del Mundo: inicio">
-        <span class="site-logo h-16 sm:h-20" aria-hidden="true"></span>
-      </a>
+{/*
+  One ink band: logo, the nav (lg+, inline), search and theme. Below lg the nav
+  wraps onto its own row behind the menu toggle. The "Mitologías" panel is
+  positioned against `.header-bar`, so it spans the whole track.
+*/}
+<header class="site-header on-chrome border-b border-chrome-foreground/15 bg-chrome text-chrome-foreground">
+  <div class="header-bar relative mx-auto flex max-w-wide flex-wrap items-center gap-x-3 px-4 sm:px-6 lg:flex-nowrap lg:gap-x-6">
+    <a
+      href="/"
+      class="block shrink-0 rounded-base text-main transition-colors duration-150 hover:text-chrome-foreground"
+      aria-label="Mitologías del Mundo: inicio"
+    >
+      <span class="site-logo block h-12 sm:h-14" aria-hidden="true"></span>
+    </a>
 
-      <div class="flex items-center gap-3">
-        <button
-          type="button"
-          class="theme-toggle press inline-flex size-11 items-center justify-center rounded-base bg-secondary-background text-foreground"
-          aria-pressed="false"
-          title="Modo oscuro"
-        >
-          <Moon className="size-5 dark:hidden" aria-hidden="true" />
-          <Sun className="hidden size-5 dark:block" aria-hidden="true" />
-          <span class="sr-only">Modo oscuro</span>
-        </button>
-
-        <button
-          type="button"
-          class="nav-toggle press group inline-flex h-11 items-center gap-2 rounded-base bg-secondary-background px-3 font-semibold text-foreground lg:hidden"
-          aria-controls="site-nav"
-          aria-expanded="false"
-        >
-          <Menu className="size-5 group-aria-expanded:hidden" aria-hidden="true" />
-          <X className="hidden size-5 group-aria-expanded:block" aria-hidden="true" />
-          Menú
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <nav id="site-nav" class="site-nav on-chrome bg-chrome text-chrome-foreground" aria-label="Principal">
-    <ul class="relative mx-auto flex max-w-wide flex-col px-4 py-2 sm:px-6 lg:flex-row lg:items-center lg:py-0" role="list">
-      {
-        menu.map((top, i) =>
-          top.children.length === 0 ? (
-            <li class:list={{ 'lg:ml-auto': i === firstPlainLink }}>
-              <a href={top.href} class="nav-top" aria-current={isCurrent(top) ? 'page' : undefined}>
-                {top.label}
-              </a>
-            </li>
-          ) : (
+    <nav id="site-nav" class="site-nav order-last basis-full lg:order-none lg:basis-auto" aria-label="Principal">
+      <ul class="flex flex-col pb-4 lg:flex-row lg:items-center lg:gap-1 lg:pb-0" role="list">
+        {
+          myths.length > 0 && (
             <li>
               <details class="nav-group group/nav" name="site-nav">
-                <summary class="nav-top" data-active={containsCurrent(top) || undefined}>
-                  {top.label}
-                  <ChevronDown className="size-4 transition-transform duration-150 ease-(--ease) group-open/nav:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+                <summary class="nav-top" data-active={currentMyth ? true : undefined}>
+                  Mitologías
+                  <ChevronDown className="size-4 opacity-70 transition-transform duration-150 ease-(--ease) group-open/nav:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
                 </summary>
 
+                {/*
+                  Desktop: a panel with every mythology and its sections (one wrapping
+                  row each, so it stays short), in as many columns as fit. Phones: the
+                  mythologies as a list of large rows (the sections are one tap away on
+                  each hub page).
+                */}
                 <div class="nav-panel">
-                  <a href={top.href} class="nav-panel-all" aria-current={isCurrent(top) ? 'page' : undefined}>
-                    Todo sobre la {top.label.toLowerCase()} <span aria-hidden="true">→</span>
-                  </a>
-                  <ul class="nav-panel-grid" role="list">
-                    {top.children.map((section) => (
+                  <div class="mb-5 hidden items-baseline justify-between gap-4 border-b border-rule pb-4 lg:flex">
+                    <p class="font-serif text-2xl font-heading" aria-hidden="true">Mitologías</p>
+                    <p class="text-sm text-muted-foreground">
+                      {myths.length} mitologías{articleCount > 0 && ` · ${articleCount} artículos`}
+                    </p>
+                  </div>
+                  <ul class="nav-myths" role="list">
+                    {myths.map((myth) => (
                       <li>
-                        <a href={section.href} class="nav-section" aria-current={isCurrent(section) ? 'page' : undefined}>
-                          {section.label}
+                        <a
+                          href={myth.href}
+                          class="nav-myth"
+                          aria-current={isCurrent(myth) ? 'page' : undefined}
+                          data-active={myth.href === currentMyth || undefined}
+                        >
+                          {myth.label}
                         </a>
-                        {section.children.length > 0 && (
-                          <ul role="list">
-                            {section.children.map((link) => (
-                              <li>
-                                <a
-                                  href={link.href}
-                                  class:list={['nav-link', { 'nav-more': isMore(link) }]}
-                                  aria-current={isCurrent(link) ? 'page' : undefined}
-                                >
-                                  {isMore(link) ? <>Ver más<span class="sr-only">: {section.label}</span> <span aria-hidden="true">→</span></> : link.label}
-                                </a>
-                                {link.children.length > 0 && (
-                                  <ul class="nav-sublist" role="list">
-                                    {link.children.map((sub) => (
-                                      <li>
-                                        <a
-                                          href={sub.href}
-                                          class:list={['nav-link', { 'nav-more': isMore(sub) }]}
-                                          aria-current={isCurrent(sub) ? 'page' : undefined}
-                                        >
-                                          {isMore(sub) ? <>Ver más<span class="sr-only">: {link.label}</span> <span aria-hidden="true">→</span></> : sub.label}
-                                        </a>
-                                      </li>
-                                    ))}
-                                  </ul>
-                                )}
-                              </li>
-                            ))}
-                          </ul>
-                        )}
+                        <ul class="mt-1.5 hidden flex-wrap gap-x-3 gap-y-0.5 lg:flex" role="list">
+                          {myth.sections.map((section) => (
+                            <li>
+                              <a href={section.href} class="nav-link" aria-current={isCurrent(section) ? 'page' : undefined}>
+                                {section.short}
+                                {section.rest && <span class="sr-only"> {section.rest}</span>}
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
                       </li>
                     ))}
                   </ul>
                 </div>
               </details>
             </li>
-          ),
-        )
-      }
-    </ul>
-  </nav>
+          )
+        }
+        {
+          pages.map((page) => (
+            <li>
+              <a href={page.href} class="nav-top" aria-current={isCurrent(page) ? 'page' : undefined}>
+                {page.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class="ml-auto flex items-center gap-1 py-3 sm:gap-2">
+      <button
+        type="button"
+        class="search-toggle chrome-button inline-flex size-11 items-center justify-center gap-2 font-semibold sm:w-auto sm:border sm:border-chrome-foreground/25 sm:bg-chrome-foreground/[0.06] sm:px-3 sm:hover:border-chrome-foreground/60 lg:w-60"
+        data-search-trigger
+        aria-haspopup="dialog"
+        aria-expanded="false"
+        aria-keyshortcuts="Control+K Meta+K"
+      >
+        <Search className="size-5 shrink-0" aria-hidden="true" />
+        <span class="max-sm:sr-only">Buscar</span>
+        <kbd
+          class="search-shortcut ml-auto hidden rounded-sm border border-chrome-foreground/30 px-1.5 font-sans text-xs leading-5 font-normal lg:inline"
+          aria-hidden="true">Ctrl K</kbd
+        >
+      </button>
+
+      <button
+        type="button"
+        class="theme-toggle chrome-button inline-flex size-11 items-center justify-center"
+        aria-pressed="false"
+        title="Modo oscuro"
+      >
+        <Moon className="size-5 dark:hidden" aria-hidden="true" />
+        <Sun className="hidden size-5 dark:block" aria-hidden="true" />
+        <span class="sr-only">Modo oscuro</span>
+      </button>
+
+      <button
+        type="button"
+        class="nav-toggle chrome-button group inline-flex size-11 items-center justify-center gap-2 font-semibold sm:w-auto sm:px-3 lg:hidden"
+        aria-controls="site-nav"
+        aria-expanded="false"
+      >
+        <Menu className="size-5 group-aria-expanded:hidden" aria-hidden="true" />
+        <X className="hidden size-5 group-aria-expanded:block" aria-hidden="true" />
+        <span class="max-sm:sr-only">Menú</span>
+      </button>
+    </div>
+  </div>
 </header>
+
+{/*
+  Search (Pagefind). The script below loads the UI on first use and then inserts
+  this modal (see scripts/search.ts). The result template replaces Pagefind's
+  default card: the thumbnail is decorative (the title names the link), and the
+  card uses the site's stretched-link pattern. Pagefind fills it with `{{ }}`
+  (escaped) and `{{+ +}}` (its highlighted excerpt HTML).
+*/}
+<template id="search-modal">
+<pagefind-modal>
+  <pagefind-modal-header>
+    <pagefind-input placeholder="Dioses, mitos, criaturas…"></pagefind-input>
+  </pagefind-modal-header>
+  <pagefind-modal-body>
+    <pagefind-summary></pagefind-summary>
+    <pagefind-results max-sub-results="3">
+      <script is:inline type="text/pagefind-template">
+        <li class="text-foreground">
+          <div class="card-stretch press group relative flex gap-4 rounded-base bg-secondary-background p-3 hover:border-border">
+            {{#if meta.image}}
+            <img src="{{ meta.image | safeUrl }}" alt="" width="72" height="72" loading="lazy" decoding="async" class="size-18 shrink-0 rounded-sm object-cover">
+            {{/if}}
+            <div class="min-w-0">
+              <a href="{{ meta.url | default(url) | safeUrl }}" class="card-stretch-link font-serif text-lg leading-tight font-heading text-foreground underline decoration-transparent decoration-2 underline-offset-4 group-hover:decoration-main">{{ meta.title }}</a>
+              {{#if excerpt}}
+              <p class="mt-1.5 line-clamp-2 font-prose text-base leading-snug text-muted-foreground [&_mark]:bg-main/40 [&_mark]:text-foreground">{{+ excerpt +}}</p>
+              {{/if}}
+            </div>
+          </div>
+          {{#if sub_results}}
+          <ul role="list" class="mt-2 ml-5 space-y-1 border-l border-rule pl-3">
+            {{#each sub_results as sub}}
+            <li><a href="{{ sub.url | safeUrl }}" class="text-link underline underline-offset-4 hover:decoration-main hover:decoration-2">{{ sub.title }}</a></li>
+            {{/each}}
+          </ul>
+          {{/if}}
+        </li>
+      </script>
+    </pagefind-results>
+  </pagefind-modal-body>
+  <pagefind-modal-footer>
+    <pagefind-keyboard-hints></pagefind-keyboard-hints>
+  </pagefind-modal-footer>
+</pagefind-modal>
+</template>
 
 <style>
   /*
@@ -138,10 +203,18 @@ const firstPlainLink = menu.findIndex((item) => item.children.length === 0);
    */
   @reference "../styles/global.css";
 
-  /* Top-level items: links and <summary> toggles share one look. */
+  /* Ghost buttons on the ink band. The icon or label carries the contrast. */
+  .chrome-button {
+    @apply rounded-base text-chrome-foreground transition-colors duration-150 ease-(--ease) hover:bg-chrome-foreground/10;
+  }
+
+  /*
+   * Phones and tablets first: every row of the open menu is a 48px target on
+   * the ink band. Top-level items (links and the <summary>) share one look.
+   */
   .nav-top {
-    @apply flex cursor-pointer list-none items-center justify-between gap-2 py-3 text-base font-semibold text-chrome-foreground no-underline select-none lg:px-3;
-    border-bottom: 1px solid color-mix(in oklch, var(--chrome-foreground) 20%, transparent);
+    @apply flex min-h-12 cursor-pointer list-none items-center justify-between gap-1.5 py-3 text-base font-semibold text-chrome-foreground no-underline select-none;
+    border-bottom: 1px solid color-mix(in oklch, var(--chrome-foreground) 15%, transparent);
   }
   .nav-top::-webkit-details-marker {
     display: none;
@@ -152,55 +225,54 @@ const firstPlainLink = menu.findIndex((item) => item.children.length === 0);
   }
   .nav-top[aria-current='page'],
   .nav-top[data-active] {
-    @apply text-main underline decoration-2 underline-offset-8;
+    @apply text-main;
   }
 
-  .nav-panel {
-    @apply pb-4 text-foreground;
+  /* The mythologies, indented under "Mitologías" as rows of their own. */
+  .nav-myth {
+    @apply flex min-h-12 items-center py-3 pl-4 text-base text-chrome-foreground/90 no-underline hover:text-main;
+    border-bottom: 1px solid color-mix(in oklch, var(--chrome-foreground) 10%, transparent);
   }
-  .nav-panel-all {
-    @apply press mb-3 inline-block rounded-base bg-main px-3 py-1.5 font-semibold text-ink no-underline;
-    /* On the dark mobile nav an ink shadow would vanish. */
-    --press-shadow: var(--chrome-foreground);
-  }
-  .nav-panel-grid {
-    @apply grid gap-x-6 gap-y-4 rounded-base bg-secondary-background p-4 sm:grid-cols-2;
-    /* Light panel on the dark bar: back to the surface focus ring. */
-    --ring: var(--ring-surface);
-  }
-  .nav-section {
-    @apply font-serif text-lg font-heading text-foreground underline decoration-main decoration-4 underline-offset-4 hover:bg-main hover:text-ink;
-  }
-  .nav-panel-grid ul {
-    @apply mt-2 space-y-1;
+  .nav-myth[data-active],
+  .nav-myth[aria-current='page'] {
+    @apply font-semibold text-main;
   }
   .nav-link {
-    @apply inline-block py-1 text-base text-link underline-offset-4 hover:bg-main hover:text-ink hover:underline lg:py-0;
+    @apply inline-block py-0.5 text-[0.9375rem] leading-snug text-foreground/85 underline decoration-transparent decoration-2 underline-offset-4 hover:text-foreground hover:decoration-main;
   }
-  .nav-more {
-    @apply font-semibold text-foreground;
-  }
-  .nav-sublist {
-    @apply ml-3 border-l-2 border-foreground/20 pl-3;
-  }
-  .nav-panel [aria-current='page'] {
-    @apply bg-main text-ink;
+  .nav-link[aria-current='page'] {
+    @apply font-semibold text-foreground decoration-main;
   }
 
   @media (min-width: 64rem) {
     .nav-top {
+      @apply min-h-0 rounded-base px-3 py-2 whitespace-nowrap;
       border-bottom: 0;
     }
-    /* Desktop: each group opens a full-width panel below the nav bar. */
+    /* The current area is marked with a gold rule under its label. */
+    .nav-top[aria-current='page'],
+    .nav-top[data-active] {
+      @apply underline decoration-main decoration-2 underline-offset-[0.6em];
+    }
+
+    /*
+     * A full-width panel below the band. Columns fill the track and wrap, so
+     * the panel takes any number of mythologies: 12 fit a 1024x768 screen.
+     */
     .nav-panel {
       --ring: var(--ring-surface);
-      @apply absolute inset-x-4 top-full z-40 mt-1 rounded-base border-2 border-border bg-secondary-background p-5 shadow-[6px_6px_0_0_var(--border)] sm:inset-x-6;
+      @apply absolute inset-x-4 top-full z-40 rounded-b-lg border border-t-0 border-border bg-background px-8 pt-6 pb-8 text-foreground sm:inset-x-6;
     }
-    .nav-panel-all {
-      --press-shadow: var(--border);
+    .nav-myths {
+      @apply grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-x-8 gap-y-6;
     }
-    .nav-panel-grid {
-      @apply p-0 lg:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))];
+    .nav-myth {
+      @apply inline min-h-0 p-0 font-serif text-lg leading-tight font-heading text-foreground underline decoration-transparent decoration-2 underline-offset-4 hover:text-foreground hover:decoration-main;
+      border-bottom: 0;
+    }
+    .nav-myth[data-active],
+    .nav-myth[aria-current='page'] {
+      @apply text-foreground decoration-main;
     }
   }
 
@@ -219,7 +291,6 @@ const firstPlainLink = menu.findIndex((item) => item.children.length === 0);
   // Theme toggle. The initial theme is applied by the inline script in Layout.astro.
   const root = document.documentElement;
   const themeToggle = document.querySelector<HTMLButtonElement>('.theme-toggle');
-  const themeColor = document.querySelector('meta[name="theme-color"]');
   const systemDark = matchMedia('(prefers-color-scheme: dark)');
 
   const applyTheme = (dark: boolean) => {
@@ -228,7 +299,8 @@ const firstPlainLink = menu.findIndex((item) => item.children.length === 0);
     root.classList.toggle('dark', dark);
     requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switching')));
     themeToggle?.setAttribute('aria-pressed', String(dark));
-    themeColor?.setAttribute('content', dark ? '#1f242e' : '#fbc044');
+    // The chrome's colour: brand navy in light mode, the page's deep navy in dark.
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#081520' : '#0b3954');
   };
 
   const storedTheme = () => {
@@ -254,14 +326,87 @@ const firstPlainLink = menu.findIndex((item) => item.children.length === 0);
     if (!storedTheme()) applyTheme(event.matches);
   });
 
+  // Search. The Pagefind UI loads on first use (hover or focus on any trigger
+  // starts it early), so pages that never search don't pay for it. Triggers are
+  // the header button and any `[data-search-trigger]` on the page (the home hero).
+  const headerSearch = document.querySelector<HTMLButtonElement>('.search-toggle');
+  const searchTriggers = [...document.querySelectorAll<HTMLButtonElement>('[data-search-trigger]')];
+  const searchTemplate = document.querySelector<HTMLTemplateElement>('#search-modal');
+  let returnFocus: HTMLElement | null = null;
+  let openedBy: HTMLButtonElement | null = null;
+
+  const restoreFocus = () => {
+    openedBy?.setAttribute('aria-expanded', 'false');
+    (returnFocus?.isConnected ? returnFocus : (openedBy ?? headerSearch))?.focus();
+  };
+
+  // A failed load (a dropped connection on a phone, or the dev server
+  // re-bundling) is forgotten, so the next click tries again instead of the
+  // search staying broken until the page is reloaded.
+  let searchModal: Promise<import('@/scripts/search').SearchModal> | undefined;
+  const loadSearch = () =>
+    (searchModal ??= import('@/scripts/search')
+      .then(({ mountSearch }) => {
+        const modal = mountSearch(searchTemplate!);
+        // The dialog's `close` event doesn't bubble, so catch it on the way down.
+        modal.addEventListener('close', restoreFocus, { capture: true });
+        return modal;
+      })
+      .catch((error) => {
+        searchModal = undefined;
+        throw error;
+      }));
+
+  /** Hover and focus only warm the cache; a failure there is retried on click. */
+  const preloadSearch = () => loadSearch().catch(() => {});
+
+  const openSearch = async (trigger: HTMLButtonElement | null) => {
+    // Clicking a button doesn't focus it in Safari, so fall back to the trigger.
+    const active = document.activeElement;
+    openedBy = trigger ?? headerSearch;
+    returnFocus = active instanceof HTMLElement && active !== document.body ? active : openedBy;
+    let modal: import('@/scripts/search').SearchModal;
+    try {
+      modal = await loadSearch();
+    } catch (error) {
+      console.error('No se pudo cargar el buscador.', error);
+      return;
+    }
+    if (modal.isOpen) return;
+    modal.open();
+    openedBy?.setAttribute('aria-expanded', 'true');
+  };
+
+  if (/mac|iphone|ipad/i.test(navigator.userAgent)) {
+    document.querySelectorAll('.search-shortcut').forEach((kbd) => kbd.replaceChildren('⌘K'));
+  }
+
+  for (const trigger of searchTriggers) {
+    trigger.addEventListener('click', () => openSearch(trigger));
+    trigger.addEventListener('pointerenter', preloadSearch, { once: true });
+    trigger.addEventListener('focus', preloadSearch, { once: true });
+  }
+
+  // Ctrl+K / ⌘K, the common search shortcut. It needs a modifier, so typing never triggers it (WCAG 2.1.4).
+  document.addEventListener('keydown', (event) => {
+    if (event.key.toLowerCase() !== 'k' || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
+    event.preventDefault();
+    openSearch(headerSearch);
+  });
+
   const nav = document.getElementById('site-nav');
   const toggle = document.querySelector<HTMLButtonElement>('.nav-toggle');
   const groups = [...document.querySelectorAll<HTMLDetailsElement>('.nav-group')];
+
+  // On phones the menu opens with the mythologies already listed: they are what
+  // most readers open it for, and a closed group would cost an extra tap.
+  const desktop = matchMedia('(min-width: 64rem)');
 
   toggle?.addEventListener('click', () => {
     const open = toggle.getAttribute('aria-expanded') !== 'true';
     toggle.setAttribute('aria-expanded', String(open));
     nav?.classList.toggle('is-open', open);
+    if (open && groups[0]) groups[0].open = true;
   });
 
   const closeAll = (except?: HTMLDetailsElement) => {
@@ -273,15 +418,20 @@ const firstPlainLink = menu.findIndex((item) => item.children.length === 0);
     group.addEventListener('toggle', () => group.open && closeAll(group));
   }
 
+  // Clicks outside close the panel; the menu toggle is outside the nav but
+  // opens the group itself, so its click must not close it again.
   document.addEventListener('click', (event) => {
-    if (!nav?.contains(event.target as Node)) closeAll();
+    const target = event.target as Node;
+    if (!nav?.contains(target) && !toggle?.contains(target)) closeAll();
   });
 
-  // A panel left open after focus moves on would cover the focused element (WCAG 2.4.11).
+  // On desktop the panel overlays the page, so leaving it open after focus moves
+  // on would cover the focused element (WCAG 2.4.11). On phones it is part of the
+  // menu's flow and stays put.
   for (const group of groups) {
     group.addEventListener('focusout', (event) => {
       const next = event.relatedTarget as Node | null;
-      if (next && !group.contains(next)) group.open = false;
+      if (desktop.matches && next && !group.contains(next)) group.open = false;
     });
   }
 

@@ -30,11 +30,14 @@ export interface WPCategory {
   uri: string;
   parentId: string | null;
   description: string | null;
-  /** URIs of the pages in this category (not its children), newest first. */
+  /**
+   * URIs of the pages and blog posts filed in this category (not its
+   * children), newest first. Only "Sin categoría" holds posts so far.
+   */
   pageUris: string[];
 }
 
-/** A page summarised for listings (category archives). */
+/** A page or post summarised for listings (category archives, the blog). */
 export interface PageCard {
   href: string;
   /** HTML-encoded, as WordPress returns titles. */
@@ -42,6 +45,8 @@ export interface PageCard {
   /** Plain text. */
   excerpt: string;
   image: WPImage | null;
+  /** Blog posts only: publication date, as in `WPPost.date`. */
+  date?: string;
 }
 
 export interface Crumb {
@@ -64,13 +69,28 @@ export interface WPBlock {
   gallery?: GalleryItem[];
 }
 
-export interface WPPage {
+/** What pages and blog posts share: everything the article template renders. */
+export interface WPEntry {
   id: string;
   title: string;
   slug: string;
+  /** e.g. `/zeus/`. Posts use the same flat form (`/mitologia-videojuegos/`). */
   uri: string;
-  isFrontPage: boolean;
   blocks: WPBlock[];
   /** Not queried yet: requires an SEO plugin exposed to WPGraphQL. */
   seo?: WPPageSEO;
+}
+
+export interface WPPage extends WPEntry {
+  isFrontPage: boolean;
+}
+
+/** A blog post. */
+export interface WPPost extends WPEntry {
+  /** Publication date in the site's time zone, e.g. `2020-11-23T00:57:47`. */
+  date: string;
+  /** Last edit, same format. */
+  modified: string;
+  /** The author's display name. */
+  author: string | null;
 }

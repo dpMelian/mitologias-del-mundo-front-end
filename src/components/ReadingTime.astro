@@ -1,0 +1,30 @@
+---
+import { Hourglass } from 'lucide-react';
+
+interface Props {
+  minutes: number;
+  /**
+   * Hide it from screen readers where it would end up inside a link's name
+   * (gallery tiles, whose whole tile is the link). The article states it too.
+   */
+  decorative?: boolean;
+  class?: string;
+}
+
+const { minutes, decorative = false, class: className } = Astro.props;
+---
+
+{/*
+  An hourglass and "8 min". Screen readers get the words instead ("Lectura de
+  8 minutos"), since the icon is silent and "min" is read letter by letter.
+  Kept out of the search index, or it would show up in result excerpts.
+*/}
+<span
+  class:list={['inline-flex items-center gap-1.5 tabular-nums', className]}
+  aria-hidden={decorative ? 'true' : undefined}
+  data-pagefind-ignore
+>
+  <Hourglass className="size-[1.05em] shrink-0" aria-hidden="true" />
+  <span aria-hidden="true">{minutes} min</span>
+  {!decorative && <span class="sr-only">Lectura de {minutes} {minutes === 1 ? 'minuto' : 'minutos'}</span>}
+</span>

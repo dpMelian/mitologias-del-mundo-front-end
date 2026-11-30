@@ -1,9 +1,10 @@
 /**
- * Category archives and breadcrumbs, derived from data `lib/wp.ts` already
- * fetched. No network access here.
+ * Category archives, cards and breadcrumbs, derived from data `lib/wp.ts`
+ * already fetched. No network access here.
  */
 import { parse } from 'node-html-parser';
-import type { Crumb, PageCard, WPCategory, WPImage, WPPage } from '@/types/wp';
+import type { Crumb, PageCard, WPCategory, WPEntry, WPImage, WPPage, WPPost } from '@/types/wp';
+import { BLOG, isPost } from './blog';
 
 const HOME: Crumb = { label: 'Inicio', href: '/' };
 
@@ -17,7 +18,7 @@ export function categoryChain(category: WPCategory, all: WPCategory[]): WPCatego
   return chain;
 }
 
-/** Categories that get an archive page: those with at least one page. */
+/** Categories that get an archive page: those with at least one page or post. */
 export function archivedCategories(all: WPCategory[]): WPCategory[] {
   return all.filter((c) => c.pageUris.length > 0);
 }
@@ -47,7 +48,7 @@ export function pageCrumbs(page: WPPage, all: WPCategory[]): Crumb[] {
 }
 
 /** Plain-text summary from a page's first non-empty paragraph. */
-export function excerpt(page: WPPage, maxLength = 170): string {
+export function excerpt(page: WPEntry, maxLength = 170): string {
   for (const block of page.blocks) {
     if (block.name !== 'core/paragraph') continue;
     const text = parse(block.originalContent ?? '').text.replace(/\s+/g, ' ').trim();
@@ -60,7 +61,7 @@ export function excerpt(page: WPPage, maxLength = 170): string {
 }
 
 /** The first `core/image` in a page, as a card image. */
-export function firstContentImage(page: WPPage): WPImage | null {
+export function firstContentImage(page: WPEntry): WPImage | null {
   for (const block of page.blocks) {
     if (block.name !== 'core/image') continue;
     const img = parse(block.originalContent ?? '').querySelector('img');
@@ -78,10 +79,12 @@ export function firstContentImage(page: WPPage): WPImage | null {
 }
 
 /**
- * Card images prefer the FooGallery tile that links to the page (the image
- * editors chose to represent it), then the page's first content image.
+ * Cards for the entries at `uris`, in that order; URIs not in `pages` are
+ * skipped, so pass `getAllEntries()` where posts can appear. Card images
+ * prefer the FooGallery tile that links to the page (the image editors chose
+ * to represent it), then the page's first content image.
  */
-export function pageCards(uris: string[], pages: WPPage[]): PageCard[] {
+export function pageCards(uris: string[], pages: WPEntry[]): PageCard[] {
   const byUri = new Map(pages.map((p) => [p.uri, p]));
   const tileImages = new Map<string, WPImage>();
   for (const page of pages) {
@@ -101,7 +104,60 @@ export function pageCards(uris: string[], pages: WPPage[]): PageCard[] {
         title: page.title,
         excerpt: excerpt(page),
         image: tileImages.get(page.uri) ?? firstContentImage(page),
+        date: isPost(page) ? page.date : undefined,
       },
     ];
   });
+}
+
+/** The "Más en …" list beside an article. */
+export interface RelatedPages {
+  /** The listing the cards come from: a category's name, or "Blog". */
+  name: string;
+  /** That listing's URL. */
+  href: string;
+  /** How many entries the listing has, current one included ("Ver los 13 artículos"). */
+  count: number;
+  cards: PageCard[];
+  /** The listing has entries beyond the current one and `cards`. */
+  hasMore: boolean;
+}
+
+/**
+ * Other pages from the page's most specific category, for the "Más en …"
+ * list next to articles. Climbs to the parent category while the current one
+ * has fewer than `minimum` other pages (a category with just the page itself).
+ */
+export function relatedPages(
+  page: WPPage,
+  categories: WPCategory[],
+  pages: WPEntry[],
+  { limit = 6, minimum = 2 } = {},
+): RelatedPages | null {
+  const crumbs = pageCrumbs(page, categories);
+  const byUri = new Map(categories.map((c) => [c.uri, c]));
+  const chain = crumbs.flatMap((crumb) => byUri.get(crumb.href) ?? []).reverse();
+
+  for (const category of chain) {
+    const others = category.pageUris.filter((uri) => uri !== page.uri);
+    if (others.length < minimum) continue;
+    const cards = pageCards(others.slice(0, limit), pages);
+    return {
+      name: category.name,
+      href: category.uri,
+      count: category.pageUris.length,
+      cards,
+      hasMore: others.length > cards.length,
+    };
+  }
+  return null;
+}
+
+/** The newest other posts, for the "Más en Blog" list beside a post. */
+export function relatedPosts(post: WPPost, posts: WPPost[], limit = 6): RelatedPages | null {
+  const others = posts.filter((p) => p.uri !== post.uri);
+  if (others.length === 0) return null;
+
+  const cards = pageCards(others.slice(0, limit).map((p) => p.uri), posts);
+  return { name: BLOG.label, href: BLOG.href, count: posts.length, cards, hasMore: others.length > cards.length };
 }

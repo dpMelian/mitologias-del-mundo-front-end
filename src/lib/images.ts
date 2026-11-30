@@ -88,3 +88,31 @@ export function enhanceImages(
     return tag;
   });
 }
+
+/**
+ * The smallest `srcset` candidate at least `minWidth` pixels wide, for small
+ * thumbnails. Falls back to `src` when no candidate is wide enough.
+ */
+export function smallestSource(image: { src: string; srcSet: string | null }, minWidth: number): string {
+  const candidates = (image.srcSet ?? '')
+    .split(',')
+    .map((candidate) => {
+      const [url, descriptor = ''] = candidate.trim().split(/\s+/);
+      return { url, width: Number.parseInt(descriptor, 10) };
+    })
+    .filter((c) => c.url && c.width >= minWidth)
+    .sort((a, b) => a.width - b.width);
+  return candidates[0]?.url ?? image.src;
+}
+
+/**
+ * How much wider than its box an image is drawn when cropped with
+ * `object-fit: cover`. A source wider than the box (width / height = `boxAspect`)
+ * is scaled to the box height, so `sizes` and thumbnail picks must ask for a
+ * file this many times the box width, or the crop is upscaled and blurry.
+ * Unknown dimensions count as no crop.
+ */
+export function coverScale(image: { width: number | null; height: number | null }, boxAspect: number): number {
+  if (!image.width || !image.height) return 1;
+  return Math.max(1, image.width / image.height / boxAspect);
+}

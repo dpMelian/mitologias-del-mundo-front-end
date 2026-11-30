@@ -5,33 +5,43 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Design tokens. Neobrutalism tuned for long-form reading: warm paper
- * background, near-black ink for text and borders, hard offset shadows, and a
- * single gold accent (`--main`). Links use a distinct blue so they stay
- * recognisable inside dense paragraphs.
+ * Design tokens. An editorial encyclopedia bound in the site's original navy
+ * (#0b3954, `--brand`) with gold lettering: the navy frames every page (header,
+ * home hero, footer), text is the same hue deepened to navy-black (`--ink`),
+ * pages are ivory paper with warmer ivory cards and panels, and one gold accent
+ * (`--main`) marks what matters, like gold leaf on a spine.
+ *
+ * Structure comes from flat colour and hairline rules (`--rule`), never
+ * shadows or movement. Strong ink borders (`--border`) are kept for focus and
+ * for the hover state of interactive cards.
+ *
+ * Links are a brighter blue from the brand hue, always underlined; visited ones
+ * turn plum.
  */
 :root {
-  --ink: oklch(0.2 0.02 265);
-  --paper: oklch(0.975 0.014 85);
+  /* The site's original colour. Kept as hex so it stays exact. */
+  --brand: #0b3954;
+  --ink: oklch(0.24 0.045 245);
+  --paper: oklch(0.985 0.006 85);
 
   --background: var(--paper);
-  --secondary-background: oklch(1 0 0);
+  /* Ivory: cards, tables of contents, panels. */
+  --secondary-background: oklch(0.962 0.016 82);
   --foreground: var(--ink);
-  --main: oklch(0.84 0.15 82);
+  --main: oklch(0.76 0.12 75);
   --main-foreground: var(--ink);
   --border: var(--ink);
+  /* Hairline for dividers and resting card edges. Decorative only: never the sole cue for a control. */
+  --rule: color-mix(in oklch, var(--ink) 16%, transparent);
   --ring: var(--ink);
   /* Focus ring on surfaces, kept so dark chrome can override --ring and panels can restore it. */
   --ring-surface: var(--ink);
   --overlay: oklch(0% 0 0 / 0.8);
-  --shadow: 4px 4px 0px 0px var(--border);
-  --link: oklch(0.43 0.15 258);
-  --link-visited: oklch(0.4 0.14 310);
+  --link: oklch(0.47 0.12 248);
+  --link-visited: oklch(0.45 0.13 320);
 
-  /* Site chrome: the logo bar, and the nav bar + footer. */
-  --brand-bar: var(--main);
-  --brand-bar-foreground: var(--ink);
-  --chrome: var(--ink);
+  /* Site chrome: the header (with the home hero) and the footer. */
+  --chrome: var(--brand);
   --chrome-foreground: var(--paper);
 
   /* shadcn defaults, mapped onto the palette above. */
@@ -40,20 +50,23 @@
   --card-foreground: var(--foreground);
   --popover: var(--secondary-background);
   --popover-foreground: var(--foreground);
-  --primary: var(--ink);
+  --primary: var(--brand);
   --primary-foreground: var(--paper);
-  --secondary: oklch(0.93 0.025 85);
+  --secondary: oklch(0.93 0.02 82);
   --secondary-foreground: var(--ink);
-  --muted: oklch(0.93 0.025 85);
-  --muted-foreground: oklch(0.42 0.02 265);
+  --muted: oklch(0.93 0.02 82);
+  --muted-foreground: oklch(0.47 0.03 245);
   --accent: var(--main);
   --accent-foreground: var(--ink);
   --destructive: oklch(0.577 0.245 27.325);
   --input: var(--ink);
 
-  /* Reading measure for article text, and the wider track for galleries. */
+  /* Reading measure for article text, and the wider track for site chrome and listings. */
   --measure: 42rem;
-  --wide: 64rem;
+  --wide: 80rem;
+
+  /* Body copy of articles: 18px on phones, 20px on desktops. */
+  --text-prose: clamp(1.125rem, 1.06rem + 0.25vw, 1.25rem);
 
   /* The one easing curve and the hover/press duration. */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -61,46 +74,51 @@
 }
 
 /*
- * Dark theme: `.dark` on <html>, set before first paint by the inline script
- * in Layout.astro (stored choice, else the OS preference). Borders and hard
- * shadows stay black; surfaces step up in lightness so cards still read as
- * raised.
+ * Dark theme, the night sky: deep navy surfaces, ivory text, brass accent. The
+ * chrome (header, home hero, footer) takes the page's own deep navy, so the
+ * whole screen is one dark field; hairlines (`dark:border-rule`) mark where the
+ * bands end. `.dark` on <html> is set before first paint by the inline script
+ * in Layout.astro (stored choice, else the OS preference). Surfaces step up in
+ * lightness so cards still stand out from the page.
  */
 .dark {
-  --background: oklch(0.2 0.015 265);
-  --secondary-background: oklch(0.26 0.02 265);
-  --foreground: oklch(0.94 0.012 85);
-  --main: oklch(0.82 0.15 82);
+  --background: oklch(0.19 0.03 245);
+  --secondary-background: oklch(0.235 0.035 245);
+  --foreground: oklch(0.94 0.015 85);
+  --main: oklch(0.8 0.11 78);
   --main-foreground: var(--ink);
-  --border: oklch(0.08 0.01 265);
+  --border: oklch(0.94 0.015 85);
+  --rule: color-mix(in oklch, oklch(0.94 0.015 85) 16%, transparent);
   --ring: var(--main);
   --ring-surface: var(--main);
-  --shadow: 4px 4px 0px 0px var(--border);
-  --link: oklch(0.8 0.1 245);
-  --link-visited: oklch(0.8 0.09 310);
-  --brand-bar: oklch(0.26 0.02 265);
-  --brand-bar-foreground: var(--main);
-  --chrome: oklch(0.14 0.012 265);
-  --chrome-foreground: oklch(0.94 0.012 85);
+  --link: oklch(0.8 0.09 240);
+  --link-visited: oklch(0.8 0.09 320);
+  --chrome: var(--background);
+  --chrome-foreground: oklch(0.94 0.015 85);
   --card: var(--secondary-background);
   --card-foreground: var(--foreground);
   --popover: var(--secondary-background);
   --popover-foreground: var(--foreground);
   --primary: var(--foreground);
   --primary-foreground: var(--background);
-  --secondary: oklch(0.27 0.02 265);
+  --secondary: oklch(0.26 0.035 245);
   --secondary-foreground: var(--foreground);
-  --muted: oklch(0.27 0.02 265);
-  --muted-foreground: oklch(0.75 0.02 85);
-  --input: oklch(0.95 0.01 85);
+  --muted: oklch(0.26 0.035 245);
+  --muted-foreground: oklch(0.77 0.025 245);
+  --input: oklch(0.94 0.015 85);
 }
 
 @theme {
+  /* UI: navigation, buttons, labels, captions, metadata. */
   --font-sans: 'Atkinson Hyperlegible Next Variable', ui-sans-serif, system-ui, sans-serif;
+  /* Display: page titles, section headings, card titles. */
   --font-serif: 'Fraunces Variable', ui-serif, Georgia, serif;
+  /* Reading: article text, excerpts, standfirsts. */
+  --font-prose: 'Source Serif 4 Variable', Georgia, ui-serif, serif;
 }
 
 @theme inline {
+  --color-brand: var(--brand);
   --color-ink: var(--ink);
   --color-paper: var(--paper);
   --color-main: var(--main);
@@ -109,24 +127,19 @@
   --color-foreground: var(--foreground);
   --color-main-foreground: var(--main-foreground);
   --color-border: var(--border);
+  --color-rule: var(--rule);
   --color-overlay: var(--overlay);
   --color-ring: var(--ring);
   --color-link: var(--link);
-  --color-brand-bar: var(--brand-bar);
-  --color-brand-bar-foreground: var(--brand-bar-foreground);
   --color-chrome: var(--chrome);
   --color-chrome-foreground: var(--chrome-foreground);
 
-  --spacing-boxShadowX: 4px;
-  --spacing-boxShadowY: 4px;
-  --spacing-reverseBoxShadowX: -4px;
-  --spacing-reverseBoxShadowY: -4px;
   --spacing-measure: var(--measure);
   --spacing-wide: var(--wide);
   --radius-base: 6px;
-  --shadow-shadow: var(--shadow);
   --font-weight-base: 400;
   --font-weight-heading: 600;
+  --text-prose: var(--text-prose);
 
   --color-input: var(--input);
   --color-destructive: var(--destructive);
@@ -150,7 +163,7 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring;
+    @apply border-rule outline-ring;
   }
 
   html {
@@ -164,8 +177,8 @@
 
   body {
     @apply bg-background font-sans font-base text-foreground antialiased;
-    font-size: 1.125rem;
-    line-height: 1.7;
+    font-size: 1.0625rem;
+    line-height: 1.6;
   }
 
   h1,
@@ -175,24 +188,26 @@
   h5,
   h6 {
     @apply font-serif font-heading;
-    line-height: 1.2;
+    line-height: 1.15;
     text-wrap: balance;
-    /* Fraunces' optical sizing and a touch less "wonk" for display sizes. */
-    font-variation-settings: 'SOFT' 50, 'WONK' 0;
+    /* Fraunces' optical size axis: sharp, high-contrast cuts at display sizes. */
+    font-optical-sizing: auto;
   }
 
   h1 {
-    font-size: clamp(2.25rem, 1.6rem + 2.6vw, 3.5rem);
-    letter-spacing: -0.01em;
+    font-size: clamp(2.5rem, 1.75rem + 3vw, 4rem);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
   }
   h2 {
-    font-size: clamp(1.75rem, 1.45rem + 1.2vw, 2.25rem);
+    font-size: clamp(1.75rem, 1.5rem + 1vw, 2.25rem);
+    letter-spacing: -0.01em;
   }
   h3 {
-    font-size: clamp(1.375rem, 1.25rem + 0.5vw, 1.625rem);
+    font-size: clamp(1.25rem, 1.15rem + 0.4vw, 1.5rem);
   }
   h4 {
-    font-size: 1.25rem;
+    font-size: 1.125rem;
   }
 
   :focus-visible {
@@ -201,7 +216,16 @@
   }
 
   /*
-   * An ink ring vanishes on the ink nav bar and footer: use gold there.
+   * Tailwind v4 resets buttons to the default arrow. Everything clickable gets
+   * the hand, as links do: buttons (menu, search, theme), disclosure summaries
+   * (the Mitologías panel, the outline) and labels of form controls.
+   */
+  :is(button, [role='button'], summary, label[for], select):not(:disabled, [aria-disabled='true']) {
+    cursor: pointer;
+  }
+
+  /*
+   * An ink ring vanishes on the navy header and footer: use gold there.
    * Light panels inside them (the mega menu) restore the surface ring.
    */
   .on-chrome {
@@ -237,7 +261,7 @@
 
 /*
  * The logo PNG is used as a mask (only its alpha matters), so it takes the
- * current text colour: ink on the gold bar, gold in dark mode, light in the footer.
+ * current text colour: gold on the navy header and footer.
  */
 @layer components {
   .site-logo {
@@ -266,7 +290,8 @@
 
   /*
    * Card whose title link covers the whole card (`.card-stretch-link::after`).
-   * The focus ring moves from the title to the card outline.
+   * The focus ring moves from the title to the card outline. Other links in
+   * the card sit above the stretched area with `relative z-10`.
    */
   .card-stretch-link::after {
     content: '';
@@ -281,6 +306,16 @@
     outline-offset: 3px;
   }
 
+  /* Small label above a title or a section ("Categoría", "Explora"). Sentence case. */
+  .eyebrow {
+    @apply font-sans text-sm font-semibold text-muted-foreground;
+  }
+
+  /* Short gold rule under page and section titles. */
+  .title-rule {
+    @apply block h-[3px] w-12 rounded-full bg-main;
+  }
+
   /* WordPress' own visually-hidden class, used in plugin markup. */
   .screen-reader-text {
     @apply sr-only;
@@ -288,26 +323,16 @@
 }
 
 /*
- * The site's one interaction: a bordered block with a hard offset shadow that
- * presses into it on hover and tap. Set `--press-shadow` to change the shadow
- * colour (e.g. on the dark nav bar).
+ * Interactive blocks (cards, chips, buttons on paper): a hairline edge at rest
+ * that turns to ink on hover (`hover:border-border`, set where the utility is
+ * used), with the title's underline as the second cue. No fills flash, no
+ * shadows, nothing moves.
  */
 @utility press {
-  border: 2px solid var(--border);
-  box-shadow: 4px 4px 0 0 var(--press-shadow, var(--border));
-  transition-property: translate, box-shadow, background-color, color;
+  border: 1px solid var(--rule);
+  transition-property: background-color, border-color, color, text-decoration-color;
   transition-duration: var(--duration-press);
   transition-timing-function: var(--ease);
-
-  &:hover,
-  &:active {
-    translate: 4px 4px;
-    box-shadow: 0 0 0 0 var(--press-shadow, var(--border));
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    transition-property: background-color, color;
-  }
 }
 
 /*
@@ -315,9 +340,14 @@
  * block is a direct child (no wrappers), so the layout rules target `> *`.
  */
 @layer components {
-  /* Layout: text at a readable measure, galleries and tables wider. */
+  /*
+   * Layout: one column at a readable measure. Galleries and tables share it, so
+   * every block lines up with the text edges instead of breaking out of them.
+   */
   .wp-content {
-    @apply px-4 sm:px-6;
+    @apply px-4 font-prose sm:px-6;
+    font-size: var(--text-prose);
+    line-height: 1.7;
     /* Source lists cite raw URLs; let them wrap instead of scrolling the page sideways (WCAG 1.4.10). */
     overflow-wrap: break-word;
   }
@@ -325,37 +355,53 @@
     max-width: var(--measure);
     margin-inline: auto;
   }
-  .wp-content > :is(.gallery-grid, .wp-block-table, .wp-block-gallery) {
-    max-width: var(--wide);
-  }
 
   /* Vertical rhythm. Margins collapse in normal flow, so siblings never double up. */
   .wp-content > :is(p, ul, ol, figure, blockquote, pre, table, .wp-block-image, .wp-block-table) {
-    margin-block: 1.25em;
+    margin-block: 1.1em;
   }
   .wp-content > .gallery-grid {
     margin-block: 2rem 2.5rem;
   }
   .wp-content > h2 {
-    margin-block: 2.25em 0.6em;
+    margin-block: 2.4em 0.6em;
   }
   .wp-content > h3 {
-    margin-block: 1.9em 0.5em;
+    margin-block: 2em 0.5em;
   }
   .wp-content > :is(h4, h5, h6) {
-    margin-block: 1.6em 0.4em;
+    margin-block: 1.75em 0.4em;
   }
   .wp-content > :first-child {
     margin-top: 0;
   }
 
-  /* Links: always underlined, distinct colour, gold highlight on hover. */
+  /*
+   * Section headings: h2 in the display serif, lower levels in the UI sans so
+   * the outline reads at a glance. Sizes are in rem: the prose em is larger.
+   */
+  .wp-content h2 {
+    font-size: clamp(1.625rem, 1.4rem + 0.9vw, 2.125rem);
+  }
+  .wp-content :is(h3, h4, h5, h6) {
+    @apply font-sans font-semibold;
+    letter-spacing: 0;
+    line-height: 1.3;
+  }
+  .wp-content h3 {
+    font-size: clamp(1.25rem, 1.18rem + 0.3vw, 1.4rem);
+  }
+  .wp-content :is(h4, h5, h6) {
+    font-size: 1.125rem;
+  }
+
+  /* Links: always underlined in a distinct colour; hover thickens the underline. */
   .wp-content a:not(.gallery-card) {
     color: var(--link);
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 0.2em;
-    transition-property: background-color, color;
+    transition-property: color, text-decoration-color;
     transition-duration: var(--duration-press);
     transition-timing-function: var(--ease);
   }
@@ -363,9 +409,9 @@
     color: var(--link-visited);
   }
   .wp-content a:not(.gallery-card):hover {
-    background: var(--main);
-    color: var(--ink);
-    text-decoration-thickness: 2px;
+    color: var(--foreground);
+    text-decoration-color: var(--main);
+    text-decoration-thickness: 3px;
   }
 
   .wp-content :is(h2, h3, h4) a {
@@ -393,7 +439,7 @@
 
   .wp-content strong,
   .wp-content b {
-    font-weight: 700;
+    font-weight: 650;
   }
 
   /* Lists (prose only: components like the gallery grid opt out with role="list"). */
@@ -404,7 +450,7 @@
     @apply list-decimal pl-6;
   }
   .wp-content :is(ul, ol):not([role='list']) > li {
-    @apply my-2 pl-1;
+    @apply my-1.5 pl-1;
   }
   .wp-content li::marker {
     color: var(--muted-foreground);
@@ -413,7 +459,7 @@
     @apply my-2;
   }
 
-  /* Images */
+  /* Images: a hairline edge so pale artwork doesn't dissolve into the paper. */
   .wp-content img {
     max-width: 100%;
     height: auto;
@@ -426,10 +472,10 @@
     margin: 0;
   }
   .wp-content .wp-block-image img {
-    @apply inline-block rounded-base border-2 border-border align-middle;
+    @apply inline-block rounded-base border border-rule align-middle;
   }
   .wp-content figcaption {
-    @apply mt-2 text-sm leading-snug text-muted-foreground;
+    @apply mt-2.5 font-sans text-sm leading-snug text-muted-foreground;
   }
   @media (min-width: 640px) {
     /* :is() takes its most specific argument, so this beats the figure reset above. */
@@ -453,72 +499,76 @@
     clear: both;
   }
 
+  /* Separators: a short gold rule centred in the column, like a section ornament. */
   .wp-content .wp-block-separator {
-    @apply my-12 border-0 border-t-2 border-dashed border-border;
+    @apply my-14 h-[3px] w-12 rounded-full border-0 bg-main;
     opacity: 1;
   }
 
   .wp-content blockquote {
-    @apply rounded-base border-2 border-border bg-secondary-background px-5 py-4 shadow-shadow;
-    border-left-width: 8px;
-    border-left-color: var(--main);
+    @apply border-l-[3px] border-main py-1 pl-6;
   }
   .wp-content blockquote p {
-    @apply my-2 font-serif text-xl italic;
+    @apply my-2 text-[1.15em] leading-snug italic;
   }
   .wp-content blockquote cite {
-    @apply mt-2 block text-sm not-italic;
+    @apply mt-3 block font-sans text-sm text-muted-foreground not-italic;
   }
 
-  /* Verse is a <pre> holding prose: keep line breaks, use the body font, allow wrapping. */
+  /* Verse is a <pre> holding prose: keep line breaks, use the prose font, allow wrapping. */
   .wp-content .wp-block-verse {
-    @apply border-l-4 border-main pl-5 font-serif text-lg italic;
+    @apply border-l-[3px] border-main pl-6 font-prose italic;
+    font-size: 1.05em;
     white-space: pre-wrap;
     overflow-wrap: break-word;
   }
 
   .wp-content .wp-block-table {
-    @apply overflow-x-auto rounded-base border-2 border-border bg-secondary-background shadow-shadow;
+    @apply overflow-x-auto rounded-base border border-rule;
   }
   .wp-content .wp-block-table table {
-    @apply w-full border-collapse text-base;
+    @apply w-full border-collapse font-sans text-base leading-snug;
   }
   .wp-content .wp-block-table td,
   .wp-content .wp-block-table th {
-    @apply border-b-2 border-border px-3 py-2 text-left align-top;
+    @apply border-b border-rule px-4 py-3 text-left align-top;
   }
   .wp-content .wp-block-table tr:last-child td {
     border-bottom: 0;
   }
   .wp-content .wp-block-table thead th {
-    @apply bg-main font-semibold text-ink;
+    @apply bg-secondary-background font-semibold text-foreground;
   }
 
   .wp-content .wp-block-gallery .blocks-gallery-grid {
     @apply my-6 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2;
   }
   .wp-content .wp-block-gallery img {
-    @apply h-auto w-full rounded-base border-2 border-border;
+    @apply h-auto w-full rounded-base border border-rule;
   }
   .wp-content .wp-block-gallery.is-cropped img {
     @apply aspect-[4/3] object-cover;
   }
   .wp-content .blocks-gallery-item__caption {
-    @apply mt-1 text-sm;
+    @apply mt-1 font-sans text-sm;
   }
 
   /* Hand-written table of contents (core/html) on the mythology hub pages. */
   .wp-content .tabladecontenidos {
-    @apply my-8 rounded-base border-2 border-border bg-secondary-background p-5 shadow-shadow;
+    @apply my-10 rounded-base border border-rule bg-secondary-background px-6 py-5;
   }
   .wp-content .titulo-tabla {
-    @apply m-0 mb-2 font-serif text-xl font-heading;
+    @apply m-0 mb-3 font-sans text-base font-semibold;
   }
   .wp-content .tabladecontenidos :is(ol, ul) {
     @apply my-0;
   }
+  /* Each entry is a 44px+ target on phones; the padding also spaces them out. */
   .wp-content .tabladecontenidos li {
-    @apply my-1;
+    @apply my-0;
+  }
+  .wp-content .tabladecontenidos li > a {
+    @apply inline-block py-2;
   }
 
   /*
@@ -526,7 +576,7 @@
    * and the page's own inline script toggles its display.
    */
   .wp-content .collapsible {
-    @apply press my-4 block w-full cursor-pointer rounded-base bg-main px-4 py-2 text-left font-semibold text-ink;
+    @apply press my-4 block w-full cursor-pointer rounded-base bg-secondary-background px-4 py-3 text-left font-sans text-base font-semibold text-foreground hover:border-border;
   }
   /* Hidden only when the toggle can work; without JS the list stays visible. */
   .js .wp-content .collapsible + .content {
@@ -540,4 +590,12 @@
   .wp-content .cmplz-hidden {
     display: none;
   }
+}
+
+/*
+ * Search opens a script-driven modal, so its triggers only exist with JS.
+ * Unlayered, so it beats the display utilities on the buttons themselves.
+ */
+html:not(.js) [data-search-trigger] {
+  display: none;
 }

@@ -1,0 +1,112 @@
+/*
+ * Theme for Pagefind's search modal (loaded with it, see scripts/search.ts).
+ *
+ * The library resets its elements with `all: initial` and styles them through
+ * `--pf-*` variables. Setting those on <pagefind-modal> beats its `:root`
+ * defaults by inheritance, and since they point at the site tokens, dark mode
+ * follows `.dark` with no extra rules. The result cards come from our own
+ * template in Header.astro and use Tailwind.
+ *
+ * Structural overrides repeat the library's `:is(*, #\#)` prefix: same
+ * specificity, later in the cascade.
+ */
+pagefind-modal {
+  --pf-font: var(--font-sans);
+  --pf-text: var(--foreground);
+  --pf-text-secondary: var(--muted-foreground);
+  --pf-text-muted: var(--muted-foreground);
+  --pf-background: var(--background);
+  --pf-border: var(--border);
+  --pf-border-focus: var(--border);
+  --pf-hover: var(--muted);
+  --pf-skeleton: var(--muted);
+  --pf-skeleton-shine: var(--secondary-background);
+  --pf-outline-focus: var(--ring);
+  --pf-outline-width: 3px;
+  --pf-outline-offset: 2px;
+  --pf-border-radius: 6px;
+  --pf-input-height: 52px;
+  --pf-input-font-size: 18px;
+  --pf-summary-font-size: 15px;
+  --pf-results-gap: 14px;
+  --pf-modal-max-width: 42rem;
+  --pf-modal-top: 8dvh;
+  --pf-shadow-sm: none;
+  --pf-shadow-md: none;
+  --pf-shadow-lg: none;
+}
+
+/* A flat box with a fine ink edge instead of the soft card look. Phones get a full-screen sheet. */
+@media (min-width: 641px) {
+  :is(*, #\#):is(*, #\#):is(*, #\#) dialog.pf-modal {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+}
+
+/* Ink at 60%. Literal, because older browsers don't let ::backdrop inherit variables. */
+:is(*, #\#):is(*, #\#):is(*, #\#) dialog.pf-modal::backdrop {
+  background: oklch(0.24 0.045 245 / 0.6);
+}
+
+:is(*, #\#):is(*, #\#):is(*, #\#) .pf-modal-header {
+  border-bottom: 1px solid var(--rule);
+  background: var(--secondary-background);
+}
+:is(*, #\#):is(*, #\#):is(*, #\#) .pf-modal-header .pf-input {
+  height: var(--pf-input-height);
+  padding-inline-start: 40px;
+  border-radius: 6px;
+}
+:is(*, #\#):is(*, #\#):is(*, #\#) .pf-modal-header .pf-input-wrapper::before {
+  width: 18px;
+  height: 18px;
+  inset-inline-start: 12px;
+  background-color: var(--foreground);
+}
+:is(*, #\#):is(*, #\#):is(*, #\#) .pf-input::placeholder {
+  color: var(--muted-foreground);
+  opacity: 1;
+}
+:is(*, #\#):is(*, #\#):is(*, #\#) .pf-input-clear {
+  font-size: 15px;
+  color: var(--foreground);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* The library shows its close button on phones only; mouse users on wide screens need it too. */
+:is(*, #\#):is(*, #\#):is(*, #\#) .pf-modal-close {
+  display: flex;
+  width: 44px;
+  height: 44px;
+  color: var(--foreground);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  transition: border-color var(--duration-press) var(--ease);
+}
+:is(*, #\#):is(*, #\#):is(*, #\#) .pf-modal-close:hover {
+  border-color: var(--border);
+}
+
+:is(*, #\#):is(*, #\#):is(*, #\#) .pf-modal-body .pf-summary {
+  margin-block: 4px 12px;
+}
+
+/* Keyboard hints: readable sizes (the defaults are 10-12px). */
+:is(*, #\#):is(*, #\#):is(*, #\#) .pf-modal-footer {
+  border-top: 1px solid var(--rule);
+  font-size: 14px;
+}
+:is(*, #\#):is(*, #\#):is(*, #\#) .pf-keyboard-hints {
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+:is(*, #\#):is(*, #\#):is(*, #\#) .pf-keyboard-key {
+  min-width: 22px;
+  height: 22px;
+  font-size: 13px;
+  color: var(--foreground);
+  background: var(--secondary-background);
+  border: 1px solid var(--rule);
+}
