@@ -63,9 +63,11 @@ const updated = post && isoDay(post.modified) > isoDay(post.date) ? post.modifie
     Wide screens: outline | article | related, like a reference work. Below
     that, one column with the related list after the text. The article column
     is the reading measure itself, so its own side padding goes at xl.
+    10rem + 47rem + 16rem and two 2rem gaps fill the wide track (80rem less
+    its 1.5rem padding) exactly; resize the sidebars if the measure changes.
   */}
   <div
-    class="article-layout mx-auto max-w-wide xl:grid xl:grid-cols-[minmax(0,11rem)_minmax(0,42rem)_minmax(0,17rem)] xl:justify-between xl:gap-x-12 xl:px-6"
+    class="article-layout mx-auto max-w-wide xl:grid xl:grid-cols-[minmax(0,10rem)_minmax(0,var(--measure))_minmax(0,16rem)] xl:justify-between xl:gap-x-8 xl:px-6"
   >
     {showOutline ? <ArticleOutline entries={outline} /> : <div class="hidden xl:block" aria-hidden="true" />}
 

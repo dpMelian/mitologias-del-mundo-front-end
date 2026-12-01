@@ -59,8 +59,13 @@
   --destructive: oklch(0.577 0.245 27.325);
   --input: var(--ink);
 
-  /* Reading measure for article text, and the wider track for site chrome and listings. */
-  --measure: 42rem;
+  /*
+   * Reading measure for article text, and the wider track for site chrome and
+   * listings. The measure is 37.6 times the article text size: ~79 characters
+   * a line at any size, just inside WCAG 1.4.8's 80, so don't widen it. That's
+   * 752px (47rem) at the desktop's 20px, mirrored as MEASURE_PX in lib/images.ts.
+   */
+  --measure: calc(var(--text-prose) * 37.6);
   --wide: 80rem;
 
   /* Body copy of articles: 18px on phones, 20px on desktops. */

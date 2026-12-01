@@ -1,5 +1,5 @@
 ---
-import { coverScale } from '@/lib/images';
+import { coverScale, MEASURE_PX } from '@/lib/images';
 import { getReadingTimes } from '@/lib/reading';
 import type { GalleryItem } from '@/types/wp';
 import ReadingTime from './ReadingTime.astro';
@@ -11,10 +11,13 @@ interface Props {
 const { items } = Astro.props;
 const readingTimes = await getReadingTimes();
 
-/** Square tiles: three across the measure (216px), two on phones. Wide sources are drawn wider than the tile. */
+/** Widest a tile gets: a third of the measure, less the two 16px gaps (240px). */
+const MAX_TILE_PX = Math.ceil((MEASURE_PX - 2 * 16) / 3);
+
+/** Square tiles: three across the measure, two on phones. Wide sources are drawn wider than the tile. */
 const tileSizes = (image: { width: number | null; height: number | null }) => {
   const scale = coverScale(image, 1);
-  return `(min-width: 640px) ${Math.ceil(216 * scale)}px, calc((50vw - 22px) * ${scale.toFixed(2)})`;
+  return `(min-width: 640px) ${Math.ceil(MAX_TILE_PX * scale)}px, calc((50vw - 22px) * ${scale.toFixed(2)})`;
 };
 ---
 

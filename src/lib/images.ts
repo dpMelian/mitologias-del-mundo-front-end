@@ -13,8 +13,11 @@ export interface ImageMedia {
   height: number | null;
 }
 
-/** Widest a content image is ever displayed: the `--measure` (42rem). */
-const MAX_DISPLAY_WIDTH = 672;
+/** The `--measure` in global.css (47rem) in pixels: the widest any article block is displayed. Keep the two in sync. */
+export const MEASURE_PX = 752;
+
+/** Widest a content image is ever displayed. */
+const MAX_DISPLAY_WIDTH = MEASURE_PX;
 
 const IMG_TAG = /<img\b[^>]*>/gi;
 
