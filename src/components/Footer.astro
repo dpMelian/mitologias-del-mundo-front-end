@@ -1,5 +1,5 @@
 ---
-import { ArrowUpRight } from 'lucide-react';
+import Icon from '@/components/Icon.astro';
 import { BLOG } from '@/lib/blog';
 import { NEW_TAB_NOTE } from '@/lib/content';
 import { mythologies, sitePages } from '@/lib/menu';
@@ -70,7 +70,7 @@ const social = [
                   </svg>
                 )}
                 {profile.label}
-                <ArrowUpRight className="-ml-1 size-3.5 shrink-0" aria-hidden="true" />
+                <Icon name="arrow-up-right" class="-ml-1 size-3.5 shrink-0" />
                 <span class="sr-only"> {NEW_TAB_NOTE}</span>
               </a>
             </li>

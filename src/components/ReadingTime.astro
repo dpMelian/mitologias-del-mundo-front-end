@@ -1,5 +1,5 @@
 ---
-import { Hourglass } from 'lucide-react';
+import Icon from '@/components/Icon.astro';
 
 interface Props {
   minutes: number;
@@ -24,7 +24,7 @@ const { minutes, decorative = false, class: className } = Astro.props;
   aria-hidden={decorative ? 'true' : undefined}
   data-pagefind-ignore
 >
-  <Hourglass className="size-[1.05em] shrink-0" aria-hidden="true" />
+  <Icon name="hourglass" class="size-[1.05em] shrink-0" />
   <span aria-hidden="true">{minutes} min</span>
   {!decorative && <span class="sr-only">Lectura de {minutes} {minutes === 1 ? 'minuto' : 'minutos'}</span>}
 </span>

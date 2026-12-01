@@ -3,8 +3,6 @@ import { defineConfig } from 'astro/config';
 
 import tailwindcss from '@tailwindcss/vite';
 
-import react from '@astrojs/react';
-
 import pagefind from './src/integrations/pagefind';
 
 // https://astro.build/config
@@ -19,5 +17,5 @@ export default defineConfig({
     },
   },
 
-  integrations: [react(), pagefind()]
+  integrations: [pagefind()]
 });

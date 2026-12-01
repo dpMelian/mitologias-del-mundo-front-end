@@ -1,6 +1,4 @@
 @import "tailwindcss";
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -44,7 +42,7 @@
   --chrome: var(--brand);
   --chrome-foreground: var(--paper);
 
-  /* shadcn defaults, mapped onto the palette above. */
+  /* Generic role tokens (card, muted, accent…), mapped onto the palette above. */
   --radius: 0.375rem;
   --card: var(--secondary-background);
   --card-foreground: var(--foreground);
@@ -235,8 +233,9 @@
     --ring: var(--ring-surface);
   }
 
-  /* Set for one frame while the theme switches, so colours don't fade. */
-  .theme-switching *,
+  /* Set for one frame while the theme switches, so colours don't fade. The
+     theme switch's knob (Header.astro) keeps its slide. */
+  .theme-switching :not(.theme-thumb),
   .theme-switching *::before,
   .theme-switching *::after {
     transition: none !important;

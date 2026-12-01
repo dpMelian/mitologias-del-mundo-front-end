@@ -1,6 +1,6 @@
 ---
 import { getImage } from 'astro:assets';
-import { ArrowUpRight, Search } from 'lucide-react';
+import Icon from '@/components/Icon.astro';
 import heroArt from '@/assets/hero.jpg';
 import BlockRenderer from '@/components/BlockRenderer.astro';
 import Layout from '@/layouts/Layout.astro';
@@ -95,7 +95,7 @@ const blocks = page.blocks.filter(
         class="inline-flex items-center gap-1 rounded-sm bg-chrome px-2 py-1 text-chrome-foreground/80 underline decoration-chrome-foreground/40 underline-offset-2 transition-colors duration-150 hover:text-chrome-foreground hover:decoration-main"
       >
         Imagen: mark6mauno
-        <ArrowUpRight className="size-3 shrink-0" aria-hidden="true" />
+        <Icon name="arrow-up-right" class="size-3 shrink-0" />
         <span class="sr-only"> {NEW_TAB_NOTE}</span>
       </a>
     </p>
@@ -114,7 +114,7 @@ const blocks = page.blocks.filter(
           aria-haspopup="dialog"
           aria-expanded="false"
         >
-          <Search className="size-5 shrink-0" aria-hidden="true" />
+          <Icon name="search" class="size-5 shrink-0" />
           <span class="truncate">Busca dioses, mitos, criaturas…</span>
           <kbd
             class="search-shortcut ml-auto hidden rounded-sm border border-chrome-foreground/30 px-1.5 font-sans text-xs leading-5 sm:inline"

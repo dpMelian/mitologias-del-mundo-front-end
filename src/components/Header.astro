@@ -1,5 +1,5 @@
 ---
-import { ChevronDown, Menu, Moon, Search, Sun, X } from 'lucide-react';
+import Icon from '@/components/Icon.astro';
 import { mythologies, rootCategory, sitePages } from '@/lib/menu';
 import { getAllCategories, getPrimaryMenu } from '@/lib/wp';
 import type { MenuItem } from '@/types/wp';
@@ -52,7 +52,7 @@ const articleCount = new Set(myths.flatMap((m) => rootCategory(m, categories)?.p
               <details class="nav-group group/nav" name="site-nav">
                 <summary class="nav-top" data-active={currentMyth ? true : undefined}>
                   Mitologías
-                  <ChevronDown className="size-4 opacity-70 transition-transform duration-150 ease-(--ease) group-open/nav:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+                  <Icon name="chevron-down" class="size-4 opacity-70 transition-transform duration-150 ease-(--ease) group-open/nav:rotate-180 motion-reduce:transition-none" />
                 </summary>
 
                 {/*
@@ -118,7 +118,7 @@ const articleCount = new Set(myths.flatMap((m) => rootCategory(m, categories)?.p
         aria-expanded="false"
         aria-keyshortcuts="Control+K Meta+K"
       >
-        <Search className="size-5 shrink-0" aria-hidden="true" />
+        <Icon name="search" class="size-5 shrink-0" />
         <span class="max-sm:sr-only">Buscar</span>
         <kbd
           class="search-shortcut ml-auto hidden rounded-sm border border-chrome-foreground/30 px-1.5 font-sans text-xs leading-5 font-normal lg:inline"
@@ -126,14 +126,24 @@ const articleCount = new Set(myths.flatMap((m) => rootCategory(m, categories)?.p
         >
       </button>
 
+      {/*
+        A switch, "Modo oscuro", on in dark mode. The knob shows the current
+        theme's icon. Its position follows `.dark` on <html> (set before first
+        paint), not aria-checked (set when the script runs), so it never jumps.
+      */}
       <button
         type="button"
-        class="theme-toggle chrome-button inline-flex size-11 items-center justify-center"
-        aria-pressed="false"
+        role="switch"
+        aria-checked="false"
+        class="theme-toggle chrome-button inline-flex size-11 items-center justify-center sm:w-auto sm:px-1.5"
         title="Modo oscuro"
       >
-        <Moon className="size-5 dark:hidden" aria-hidden="true" />
-        <Sun className="hidden size-5 dark:block" aria-hidden="true" />
+        <span class="theme-track" aria-hidden="true">
+          <span class="theme-thumb">
+            <Icon name="sun" class="size-3.5 dark:hidden" />
+            <Icon name="moon" class="hidden size-3.5 dark:block" />
+          </span>
+        </span>
         <span class="sr-only">Modo oscuro</span>
       </button>
 
@@ -143,8 +153,8 @@ const articleCount = new Set(myths.flatMap((m) => rootCategory(m, categories)?.p
         aria-controls="site-nav"
         aria-expanded="false"
       >
-        <Menu className="size-5 group-aria-expanded:hidden" aria-hidden="true" />
-        <X className="hidden size-5 group-aria-expanded:block" aria-hidden="true" />
+        <Icon name="menu" class="size-5 group-aria-expanded:hidden" />
+        <Icon name="x" class="hidden size-5 group-aria-expanded:block" />
         <span class="max-sm:sr-only">Menú</span>
       </button>
     </div>
@@ -282,6 +292,32 @@ const articleCount = new Set(myths.flatMap((m) => rootCategory(m, categories)?.p
       display: none;
     }
   }
+  /*
+   * Theme switch: a hairline track with an ivory knob that slides right in dark
+   * mode. The track is 44px wide so the button stays 44px on phones, where the
+   * header row has no room to spare at 320px.
+   */
+  .theme-track {
+    @apply relative block h-6.5 w-11 rounded-full border border-chrome-foreground/45 bg-chrome-foreground/[0.06] transition-colors duration-150 ease-(--ease);
+  }
+  .theme-toggle:hover .theme-track {
+    @apply border-chrome-foreground/80;
+  }
+  .theme-thumb {
+    @apply absolute top-0.5 left-0.5 flex size-5 items-center justify-center rounded-full bg-chrome-foreground text-chrome;
+    transition: translate var(--duration-press) var(--ease);
+  }
+  :global(.dark) .theme-thumb {
+    translate: 1.125rem 0;
+  }
+  @media (forced-colors: active) {
+    .theme-thumb {
+      forced-color-adjust: none;
+      background-color: ButtonText;
+      color: ButtonFace;
+    }
+  }
+
   :global(html:not(.js)) :is(.nav-toggle, .theme-toggle) {
     display: none;
   }
@@ -298,7 +334,7 @@ const articleCount = new Set(myths.flatMap((m) => rootCategory(m, categories)?.p
     root.classList.add('theme-switching');
     root.classList.toggle('dark', dark);
     requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switching')));
-    themeToggle?.setAttribute('aria-pressed', String(dark));
+    themeToggle?.setAttribute('aria-checked', String(dark));
     // The chrome's colour: brand navy in light mode, the page's deep navy in dark.
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#081520' : '#0b3954');
   };
