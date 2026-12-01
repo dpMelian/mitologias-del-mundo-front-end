@@ -1,0 +1,27 @@
+# One pull request a month for minor and patch updates, so upgrades stay
+# small. Major versions come as their own pull requests, to upgrade by hand
+# with the release notes. Merge each one once the Build workflow passes.
+#
+# Dependabot reads this file from the default branch only.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: build
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: ci

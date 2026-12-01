@@ -15,9 +15,12 @@ Node 26 (LTS) is pinned in `.nvmrc` and `engines`, and Astro 7 refuses to run on
 - `npm run dev`: dev server at `localhost:4321`. Search uses the index from the last build, so run `npm run build` once first.
 - `npm run build`: static build to `./dist/`
 - `npm run preview`: serve the built site
+- `npm run check`: checks `dist/` after a build ([scripts/check-build.mjs](scripts/check-build.mjs)). It confirms there are at least 100 pages, that every URL in the live WordPress sitemap has a page, that the home page and search index exist, and that the application password is nowhere in the output. If a sitemap URL is left out on purpose, add it to `NOT_BUILT` with the reason.
 - `npx astro check`: type-check `.astro`/`.ts` files. It needs `@astrojs/check`, which is not installed yet.
 
 There are no lint or test scripts.
+
+CI: [.github/workflows/build.yml](.github/workflows/build.yml) runs `npm ci`, `build` and `check` on every push and pull request, nightly, by hand, and on a `wordpress-content` repository_dispatch (for WordPress's publish hook, still to come). It needs the `WP_DOMAIN`, `WP_USER` and `WP_APP_PASSWORD` repository secrets. There's no deploy job yet; add one at cutover that `needs: build`. Dependabot ([.github/dependabot.yml](.github/dependabot.yml)) opens one grouped pull request a month for minor and patch updates, with majors as separate pull requests. Use only official actions, and do the deploy with a plain command, not a marketplace action. The schedule, the dispatch and Dependabot only work from the default branch (`master`).
 
 ## Environment
 

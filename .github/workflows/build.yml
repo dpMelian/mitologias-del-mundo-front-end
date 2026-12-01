@@ -1,0 +1,56 @@
+# Builds the site from WordPress and checks the result (scripts/check-build.mjs).
+#
+# There is no deploy step yet: the live site is still the WordPress theme. At
+# cutover, add a deploy job that needs `build`, so a failed check never
+# replaces the live site.
+#
+# Needs three repository secrets (Settings → Secrets and variables → Actions):
+# WP_DOMAIN, WP_USER and WP_APP_PASSWORD, as in .env.
+#
+# The schedule and repository_dispatch triggers only run from the default
+# branch. GitHub also disables scheduled workflows after 60 days without a
+# commit; the monthly Dependabot merges keep the repository active.
+
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  # Nightly, so a WordPress or plugin change that breaks the build shows up
+  # the next morning instead of at the next publish.
+  schedule:
+    - cron: '17 4 * * *'
+  # Sent by WordPress when content is published (to be set up at cutover).
+  repository_dispatch:
+    types: [wordpress-content]
+
+permissions:
+  contents: read
+
+# A newer run for the same branch makes an older one pointless.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      WP_DOMAIN: ${{ secrets.WP_DOMAIN }}
+      WP_USER: ${{ secrets.WP_USER }}
+      WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run build
+
+      - run: npm run check
