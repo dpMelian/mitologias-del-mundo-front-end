@@ -22,6 +22,8 @@ There are no lint or test scripts.
 
 `.env` must define `WP_DOMAIN`, the WordPress origin with no trailing slash. The GraphQL endpoint is `${WP_DOMAIN}/graphql`. Data is fetched at build time and in dev, so both fail without a reachable WordPress instance.
 
+The endpoint only answers authenticated requests (WPGraphQL's "restrict endpoint to authenticated users" setting, with public introspection off). `.env` also needs `WP_USER` and `WP_APP_PASSWORD`: a subscriber account and one of its application passwords, sent as HTTP Basic auth from `wp.ts`. They have no `PUBLIC_` prefix, so they stay at build time. The host runs LiteSpeed, which drops the `Authorization` header by default. WordPress's `.htaccess` passes it through (a `RewriteRule … [E=HTTP_AUTHORIZATION:…]` plus `SetEnvIf Authorization`), so keep those lines if `.htaccess` is ever rewritten, for example when WordPress moves to a subdomain. If valid credentials get "cannot be accessed without authentication", check them first. CI needs the same three values as secrets.
+
 ## Architecture
 
 **Data flow:** WordPress (WPGraphQL plus a blocks plugin that exposes `blocks { name originalContent dynamicContent }`) → `graphql-request` → Astro pages at build time. The site uses SSG only: no adapter, no server endpoints.

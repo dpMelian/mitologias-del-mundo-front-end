@@ -10,7 +10,23 @@ if (!WP_DOMAIN) {
   throw new Error('WP_DOMAIN is not set. Add it to .env (e.g. WP_DOMAIN=https://example.com).');
 }
 
-const client = new GraphQLClient(`${WP_DOMAIN}/graphql`);
+// The endpoint only answers authenticated requests: a subscriber account with
+// an application password, sent as HTTP Basic auth. These are build-time only
+// (no PUBLIC_ prefix), so they never reach the browser.
+const WP_USER: string = import.meta.env.WP_USER;
+const WP_APP_PASSWORD: string = import.meta.env.WP_APP_PASSWORD;
+
+if (!WP_USER || !WP_APP_PASSWORD) {
+  throw new Error(
+    'WP_USER and WP_APP_PASSWORD must be set in .env (the subscriber account and its application password).',
+  );
+}
+
+const client = new GraphQLClient(`${WP_DOMAIN}/graphql`, {
+  headers: {
+    Authorization: `Basic ${btoa(`${WP_USER}:${WP_APP_PASSWORD}`)}`,
+  },
+});
 
 const PAGE_FIELDS = /* GraphQL */ `
   fragment PageFields on Page {
