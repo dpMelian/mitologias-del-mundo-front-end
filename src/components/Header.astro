@@ -127,23 +127,22 @@ const articleCount = new Set(myths.flatMap((m) => rootCategory(m, categories)?.p
       </button>
 
       {/*
-        A switch, "Modo oscuro", on in dark mode. The knob shows the current
-        theme's icon. Its position follows `.dark` on <html> (set before first
+        A switch, "Modo oscuro", on in dark mode, drawn as the search field's
+        box with two options: a highlight slides behind the active one (sun or
+        moon, in gold). Its state follows `.dark` on <html> (set before first
         paint), not aria-checked (set when the script runs), so it never jumps.
+        Like the search button, it drops the box below sm.
       */}
       <button
         type="button"
         role="switch"
         aria-checked="false"
-        class="theme-toggle chrome-button inline-flex size-11 items-center justify-center sm:w-auto sm:px-1.5"
+        class="theme-toggle chrome-button relative inline-flex h-11 items-center p-0.5 sm:border sm:border-chrome-foreground/25 sm:bg-chrome-foreground/[0.06] sm:p-1 sm:hover:border-chrome-foreground/60"
         title="Modo oscuro"
       >
-        <span class="theme-track" aria-hidden="true">
-          <span class="theme-thumb">
-            <Icon name="sun" class="size-3.5 dark:hidden" />
-            <Icon name="moon" class="hidden size-3.5 dark:block" />
-          </span>
-        </span>
+        <span class="theme-thumb" aria-hidden="true"></span>
+        <span class="theme-option theme-light" aria-hidden="true"><Icon name="sun" class="size-[18px]" /></span>
+        <span class="theme-option theme-dark" aria-hidden="true"><Icon name="moon" class="size-[18px]" /></span>
         <span class="sr-only">Modo oscuro</span>
       </button>
 
@@ -293,28 +292,41 @@ const articleCount = new Set(myths.flatMap((m) => rootCategory(m, categories)?.p
     }
   }
   /*
-   * Theme switch: a hairline track with an ivory knob that slides right in dark
-   * mode. The track is 44px wide so the button stays 44px on phones, where the
-   * header row has no room to spare at 320px.
+   * Theme switch: two option cells (sun, moon) and a highlight that slides
+   * behind the active one. Cells are 22px on phones, so the whole control is
+   * 48px and the header row still fits at 320px, and 32px from sm up.
    */
-  .theme-track {
-    @apply relative block h-6.5 w-11 rounded-full border border-chrome-foreground/45 bg-chrome-foreground/[0.06] transition-colors duration-150 ease-(--ease);
+  .theme-toggle {
+    --cell: 22px;
   }
-  .theme-toggle:hover .theme-track {
-    @apply border-chrome-foreground/80;
+  @media (width >= 40rem) {
+    .theme-toggle {
+      --cell: 2rem;
+    }
+  }
+  .theme-option {
+    @apply relative flex h-full items-center justify-center text-chrome-foreground/65 transition-colors duration-150 ease-(--ease);
+    width: var(--cell);
+  }
+  .theme-light,
+  :global(.dark) .theme-dark {
+    @apply text-main;
+  }
+  :global(.dark) .theme-light {
+    @apply text-chrome-foreground/65;
   }
   .theme-thumb {
-    @apply absolute top-0.5 left-0.5 flex size-5 items-center justify-center rounded-full bg-chrome-foreground text-chrome;
+    @apply absolute inset-y-2 left-0.5 rounded-sm bg-chrome-foreground/15 sm:inset-y-1 sm:left-1;
+    width: var(--cell);
     transition: translate var(--duration-press) var(--ease);
   }
   :global(.dark) .theme-thumb {
-    translate: 1.125rem 0;
+    translate: var(--cell) 0;
   }
+  /* High-contrast modes drop the highlight's fill; outline it instead. */
   @media (forced-colors: active) {
     .theme-thumb {
-      forced-color-adjust: none;
-      background-color: ButtonText;
-      color: ButtonFace;
+      outline: 1px solid ButtonText;
     }
   }
 

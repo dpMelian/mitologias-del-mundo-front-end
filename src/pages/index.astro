@@ -199,10 +199,51 @@ const blocks = page.blocks.filter(
   /*
    * From just past the text column (the container's left edge, its 1.5rem
    * padding and the 36rem column) to the band's right edge, at any screen
-   * width. The left 10rem fade into the navy; nothing of it reaches the text.
+   * width, so nothing of it reaches the text.
+   *
+   * It blends into the band in two layers. The mask fades it in over `--fade`
+   * along a smoothstep curve: a straight ramp shows a hard line where it ends.
+   * The ::after wash tints it with the band's navy, strongest on the left and
+   * at the top and bottom edges, so the painting's warm colours reach full
+   * strength only well inside it. Both use --chrome, so they follow the theme.
    */
   .hero-art {
+    --fade: min(24rem, 50%);
     left: calc(max(0px, (100% - var(--wide)) / 2) + 38rem);
-    mask-image: linear-gradient(to right, transparent, black 10rem);
+    mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      rgb(0 0 0 / 0.03) calc(var(--fade) * 0.1),
+      rgb(0 0 0 / 0.1) calc(var(--fade) * 0.2),
+      rgb(0 0 0 / 0.22) calc(var(--fade) * 0.3),
+      rgb(0 0 0 / 0.35) calc(var(--fade) * 0.4),
+      rgb(0 0 0 / 0.5) calc(var(--fade) * 0.5),
+      rgb(0 0 0 / 0.65) calc(var(--fade) * 0.6),
+      rgb(0 0 0 / 0.78) calc(var(--fade) * 0.7),
+      rgb(0 0 0 / 0.9) calc(var(--fade) * 0.8),
+      rgb(0 0 0 / 0.97) calc(var(--fade) * 0.9),
+      black var(--fade)
+    );
+  }
+  .hero-art::after {
+    --wash: var(--chrome);
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(
+        to right,
+        color-mix(in oklab, var(--wash) 70%, transparent) 0,
+        color-mix(in oklab, var(--wash) 45%, transparent) calc(var(--fade) * 0.8),
+        color-mix(in oklab, var(--wash) 18%, transparent) calc(var(--fade) * 1.4),
+        transparent calc(var(--fade) * 2)
+      ),
+      linear-gradient(
+        to bottom,
+        color-mix(in oklab, var(--wash) 45%, transparent) 0,
+        transparent 4rem,
+        transparent calc(100% - 5rem),
+        color-mix(in oklab, var(--wash) 55%, transparent) 100%
+      );
   }
 </style>
