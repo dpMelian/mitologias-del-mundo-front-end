@@ -4,11 +4,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Headless front end for the "Mitologías del Mundo" site (https://mitologiasdelmundo.com): an Astro 5 static site that pulls page content from a WordPress backend over WPGraphQL. Site content is in Spanish.
+Headless front end for the "Mitologías del Mundo" site (https://mitologiasdelmundo.com): an Astro 7 static site that pulls page content from a WordPress backend over WPGraphQL. Site content is in Spanish.
 
 The main idea of this project is to have more control over the design of "Mitologías del Mundo" which currently uses a WordPress theme
 
 ## Commands
+
+Node 26 (LTS) is pinned in `.nvmrc` and `engines`, and Astro 7 refuses to run on old Node versions. Install with `npm ci`, so the lockfile decides the versions. `astro.config.mjs` sets `compressHTML: true`: Astro 7's default (`'jsx'`) strips whitespace between elements and would join inline text, so keep it unless every template is checked.
 
 - `npm run dev`: dev server at `localhost:4321`. Search uses the index from the last build, so run `npm run build` once first.
 - `npm run build`: static build to `./dist/`
