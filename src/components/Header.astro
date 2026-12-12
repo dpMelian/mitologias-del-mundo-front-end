@@ -1,15 +1,12 @@
 ---
 import Icon from '@/components/Icon.astro';
-import { mythologies, rootCategory, sitePages } from '@/lib/menu';
+import { mythologies, mythologyOf, rootCategory, sitePages } from '@/lib/menu';
 import { getAllCategories, getPrimaryMenu } from '@/lib/wp';
-import type { MenuItem } from '@/types/wp';
 
 const [menu, categories] = await Promise.all([getPrimaryMenu(), getAllCategories()]);
 const current = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro.url.pathname}/`;
 
 const isCurrent = (item: { href: string }) => item.href === current;
-const containsCurrent = (item: MenuItem): boolean =>
-  isCurrent(item) || item.children.some(containsCurrent);
 
 /**
  * The mythology list grows (more are planned), so the bar has one "Mitologías"
@@ -17,14 +14,14 @@ const containsCurrent = (item: MenuItem): boolean =>
  */
 const myths = mythologies(menu);
 const pages = sitePages(menu);
-/** The mythology the current page belongs to, if any. */
-const currentMyth = menu.find((item) => item.children.length > 0 && containsCurrent(item))?.href;
+/** The mythology the current page belongs to, if any (the same one that sets the accent in Layout.astro). */
+const currentMyth = mythologyOf(current, myths, categories)?.href;
 const articleCount = new Set(myths.flatMap((m) => rootCategory(m, categories)?.pageUris ?? [])).size;
 ---
 
 <a
   href="#contenido"
-  class="sr-only z-50 rounded-base bg-main px-4 py-2 font-semibold text-ink focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+  class="sr-only z-50 rounded-base bg-main px-4 py-2 font-semibold text-main-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
 >
   Saltar al contenido
 </a>
@@ -129,7 +126,7 @@ const articleCount = new Set(myths.flatMap((m) => rootCategory(m, categories)?.p
       {/*
         A switch, "Modo oscuro", on in dark mode, drawn as the search field's
         box with two options: a highlight slides behind the active one (sun or
-        moon, in gold). Its state follows `.dark` on <html> (set before first
+        moon, in the accent). Its state follows `.dark` on <html> (set before first
         paint), not aria-checked (set when the script runs), so it never jumps.
         Like the search button, it drops the box below sm.
       */}
@@ -258,7 +255,7 @@ const articleCount = new Set(myths.flatMap((m) => rootCategory(m, categories)?.p
       @apply min-h-0 rounded-base px-3 py-2 whitespace-nowrap;
       border-bottom: 0;
     }
-    /* The current area is marked with a gold rule under its label. */
+    /* The current area is marked with an accent rule under its label. */
     .nav-top[aria-current='page'],
     .nav-top[data-active] {
       @apply underline decoration-main decoration-2 underline-offset-[0.6em];
@@ -270,6 +267,8 @@ const articleCount = new Set(myths.flatMap((m) => rootCategory(m, categories)?.p
      */
     .nav-panel {
       --ring: var(--ring-surface);
+      --main: var(--main-surface);
+      --main-foreground: var(--main-surface-foreground);
       @apply absolute inset-x-4 top-full z-40 rounded-b-lg border border-t-0 border-border bg-background px-8 pt-6 pb-8 text-foreground sm:inset-x-6;
     }
     .nav-myths {
@@ -347,8 +346,6 @@ const articleCount = new Set(myths.flatMap((m) => rootCategory(m, categories)?.p
     root.classList.toggle('dark', dark);
     requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switching')));
     themeToggle?.setAttribute('aria-checked', String(dark));
-    // The chrome's colour: brand navy in light mode, the page's deep navy in dark.
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#081520' : '#0b3954');
   };
 
   const storedTheme = () => {

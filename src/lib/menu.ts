@@ -15,12 +15,39 @@ export interface MythologySection {
   rest: string;
 }
 
+/**
+ * A mythology's accent, the 10% of the 60/30/10 palette (marble, navy,
+ * accent). Two values, because no one colour reads on both marble and navy:
+ * `light` is for the marble page in light mode (about 5:1), `dark` for the navy
+ * bands and the dark theme's night page (5:1 or more).
+ */
+export interface Accent {
+  light: string;
+  dark: string;
+}
+
+/**
+ * Accents by hub page. A mythology missing here gets `DEFAULT_ACCENT`, so a new
+ * one works without a code change; add its pair here to give it its own colour,
+ * after checking both values for 4.5:1 (light on #f7f5f0, dark on #0b3954).
+ */
+const ACCENTS: Record<string, Accent> = {
+  '/mitologia-griega/': { light: '#b2490b', dark: '#fb9855' },
+  '/mitologia-nordica/': { light: '#0a7850', dark: '#10c985' },
+  '/mitologia-egipcia/': { light: '#886307', dark: '#f2b42a' },
+  '/mitologia-japonesa/': { light: '#d11521', dark: '#ff8175' },
+};
+
+/** The site's gold, for pages outside any mythology (home, blog, site pages) and unmapped mythologies. */
+export const DEFAULT_ACCENT: Accent = { light: '#856519', dark: '#e2b25a' };
+
 export interface Mythology {
   /** e.g. "Mitología griega" */
   label: string;
   /** The hub page, e.g. `/mitologia-griega/`. */
   href: string;
   sections: MythologySection[];
+  accent: Accent;
 }
 
 /** Top-level menu entries with a submenu are the mythologies, in menu order. */
@@ -30,6 +57,7 @@ export function mythologies(menu: MenuItem[]): Mythology[] {
     .map((item) => ({
       label: item.label,
       href: item.href,
+      accent: ACCENTS[item.href] ?? DEFAULT_ACCENT,
       sections: item.children
         .map((section) => {
           const [short, ...rest] = section.label.trim().split(/\s+/);
@@ -51,4 +79,27 @@ export function sitePages(menu: MenuItem[]): MenuItem[] {
  */
 export function rootCategory(mythology: Mythology, categories: WPCategory[]): WPCategory | undefined {
   return categories.find((c) => c.uri === `/category${mythology.href}`);
+}
+
+/**
+ * The mythology a URL belongs to: its hub, a section in its menu, an archive
+ * in its category tree, or a page filed in that tree. First match in menu
+ * order, for the rare page filed under two mythologies.
+ */
+export function mythologyOf(path: string, myths: Mythology[], categories: WPCategory[]): Mythology | undefined {
+  const byId = new Map(categories.map((c) => [c.id, c]));
+  const root = (c: WPCategory): WPCategory => {
+    let top = c;
+    while (top.parentId && byId.has(top.parentId)) top = byId.get(top.parentId)!;
+    return top;
+  };
+
+  return myths.find((myth) => {
+    if (myth.href === path || myth.sections.some((s) => s.href === path)) return true;
+    const mythRoot = rootCategory(myth, categories);
+    return (
+      mythRoot !== undefined &&
+      categories.some((c) => (c.uri === path || c.pageUris.includes(path)) && root(c) === mythRoot)
+    );
+  });
 }

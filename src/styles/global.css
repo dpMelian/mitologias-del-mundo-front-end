@@ -3,11 +3,18 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Design tokens. An editorial encyclopedia bound in the site's original navy
- * (#0b3954, `--brand`) with gold lettering: the navy frames every page (header,
- * home hero, footer), text is the same hue deepened to navy-black (`--ink`),
- * pages are ivory paper with warmer ivory cards and panels, and one gold accent
- * (`--main`) marks what matters, like gold leaf on a spine.
+ * Design tokens, on a 60/30/10 rule: 60% marble (`--paper`, #f7f5f0; the night
+ * page, `--night` #0a1a24, in dark mode), 30% the site's original navy
+ * (#0b3954, `--brand`), which frames every page in both themes (header, home
+ * hero, footer), and 10% one accent (`--main`), the colour of the mythology
+ * the page belongs to. Text is the navy deepened to navy-black (`--ink`), and
+ * cards and panels are the marble a step darker.
+ *
+ * The accent comes as a pair, set on <html> by Layout.astro from `lib/menu.ts`:
+ * `--accent-on-light` reads on marble, `--accent-on-dark` on navy and on the
+ * night page. `--main` picks the right one for where it is: the light one on
+ * the page in light mode, the dark one in dark mode and on the navy chrome
+ * (`.on-chrome`) in both. Pages outside a mythology use the site's gold.
  *
  * Structure comes from flat colour and hairline rules (`--rule`), never
  * shadows or movement. Strong ink borders (`--border`) are kept for focus and
@@ -20,14 +27,24 @@
   /* The site's original colour. Kept as hex so it stays exact. */
   --brand: #0b3954;
   --ink: oklch(0.24 0.045 245);
-  --paper: oklch(0.985 0.006 85);
+  /* Marble: the page. */
+  --paper: #f7f5f0;
+  /* The dark theme's page. */
+  --night: #0a1a24;
+
+  /* Default accent (gold), replaced per mythology by an inline style on <html>. */
+  --accent-on-light: #856519;
+  --accent-on-dark: #e2b25a;
+  /* The accent for page surfaces, and the text that goes on it as a fill. */
+  --main-surface: var(--accent-on-light);
+  --main-surface-foreground: var(--paper);
 
   --background: var(--paper);
-  /* Ivory: cards, tables of contents, panels. */
-  --secondary-background: oklch(0.962 0.016 82);
+  /* Marble a step darker: cards, tables of contents, panels. */
+  --secondary-background: color-mix(in oklab, var(--paper), var(--ink) 4%);
   --foreground: var(--ink);
-  --main: oklch(0.76 0.12 75);
-  --main-foreground: var(--ink);
+  --main: var(--main-surface);
+  --main-foreground: var(--main-surface-foreground);
   --border: var(--ink);
   /* Hairline for dividers and resting card edges. Decorative only: never the sole cue for a control. */
   --rule: color-mix(in oklch, var(--ink) 16%, transparent);
@@ -50,9 +67,9 @@
   --popover-foreground: var(--foreground);
   --primary: var(--brand);
   --primary-foreground: var(--paper);
-  --secondary: oklch(0.93 0.02 82);
+  --secondary: color-mix(in oklab, var(--paper), var(--ink) 8%);
   --secondary-foreground: var(--ink);
-  --muted: oklch(0.93 0.02 82);
+  --muted: color-mix(in oklab, var(--paper), var(--ink) 8%);
   --muted-foreground: oklch(0.47 0.03 245);
   --accent: var(--main);
   --accent-foreground: var(--ink);
@@ -77,26 +94,24 @@
 }
 
 /*
- * Dark theme, the night sky: deep navy surfaces, ivory text, brass accent. The
- * chrome (header, home hero, footer) takes the page's own deep navy, so the
- * whole screen is one dark field; hairlines (`dark:border-rule`) mark where the
- * bands end. `.dark` on <html> is set before first paint by the inline script
- * in Layout.astro (stored choice, else the OS preference). Surfaces step up in
- * lightness so cards still stand out from the page.
+ * Dark theme, the night sky: the night page (`--night`), ivory text, the
+ * accent's bright half. The chrome stays brand navy, a step lighter than the
+ * page. `.dark` on <html> is set before first paint by the inline script in
+ * Layout.astro (stored choice, else the OS preference). Cards step from the
+ * night toward the navy, so they still stand out from the page.
  */
 .dark {
-  --background: oklch(0.19 0.03 245);
-  --secondary-background: oklch(0.235 0.035 245);
+  --background: var(--night);
+  --secondary-background: color-mix(in oklab, var(--night), var(--brand) 40%);
   --foreground: oklch(0.94 0.015 85);
-  --main: oklch(0.8 0.11 78);
-  --main-foreground: var(--ink);
+  --main-surface: var(--accent-on-dark);
+  --main-surface-foreground: var(--night);
   --border: oklch(0.94 0.015 85);
   --rule: color-mix(in oklch, oklch(0.94 0.015 85) 16%, transparent);
   --ring: var(--main);
   --ring-surface: var(--main);
   --link: oklch(0.8 0.09 240);
   --link-visited: oklch(0.8 0.09 320);
-  --chrome: var(--background);
   --chrome-foreground: oklch(0.94 0.015 85);
   --card: var(--secondary-background);
   --card-foreground: var(--foreground);
@@ -104,9 +119,9 @@
   --popover-foreground: var(--foreground);
   --primary: var(--foreground);
   --primary-foreground: var(--background);
-  --secondary: oklch(0.26 0.035 245);
+  --secondary: color-mix(in oklab, var(--night), var(--brand) 60%);
   --secondary-foreground: var(--foreground);
-  --muted: oklch(0.26 0.035 245);
+  --muted: color-mix(in oklab, var(--night), var(--brand) 60%);
   --muted-foreground: oklch(0.77 0.025 245);
   --input: oklch(0.94 0.015 85);
 }
@@ -125,6 +140,7 @@
   --color-ink: var(--ink);
   --color-paper: var(--paper);
   --color-main: var(--main);
+  --color-night: var(--night);
   --color-background: var(--background);
   --color-secondary-background: var(--secondary-background);
   --color-foreground: var(--foreground);
@@ -228,13 +244,19 @@
   }
 
   /*
-   * An ink ring vanishes on the navy header and footer: use gold there.
-   * Light panels inside them (the mega menu) restore the surface ring.
+   * On the navy header, hero and footer the accent is always its bright half
+   * (the light half is ~2.2:1 on navy), and so is the focus ring: an ink ring
+   * would vanish there. Page-coloured panels inside them (the mega menu)
+   * restore the surface accent and ring.
    */
   .on-chrome {
+    --main: var(--accent-on-dark);
+    --main-foreground: var(--night);
     --ring: var(--main);
   }
   .on-surface {
+    --main: var(--main-surface);
+    --main-foreground: var(--main-surface-foreground);
     --ring: var(--ring-surface);
   }
 
@@ -259,13 +281,13 @@
 
   ::selection {
     background: var(--main);
-    color: var(--ink);
+    color: var(--main-foreground);
   }
 }
 
 /*
  * The logo PNG is used as a mask (only its alpha matters), so it takes the
- * current text colour: gold on the navy header and footer.
+ * current text colour: the accent on the navy header and footer.
  */
 @layer components {
   .site-logo {
@@ -315,7 +337,7 @@
     @apply font-sans text-sm font-semibold text-muted-foreground;
   }
 
-  /* Short gold rule under page and section titles. */
+  /* Short accent rule under page and section titles. */
   .title-rule {
     @apply block h-[3px] w-12 rounded-full bg-main;
   }
@@ -503,7 +525,7 @@
     clear: both;
   }
 
-  /* Separators: a short gold rule centred in the column, like a section ornament. */
+  /* Separators: a short accent rule centred in the column, like a section ornament. */
   .wp-content .wp-block-separator {
     @apply my-14 h-[3px] w-12 rounded-full border-0 bg-main;
     opacity: 1;

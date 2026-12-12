@@ -7,6 +7,8 @@ import '@fontsource-variable/source-serif-4/wght-italic.css';
 import '@/styles/global.css';
 import Footer from '@/components/Footer.astro';
 import Header from '@/components/Header.astro';
+import { DEFAULT_ACCENT, mythologies, mythologyOf } from '@/lib/menu';
+import { getAllCategories, getPrimaryMenu } from '@/lib/wp';
 /*
  * Preloaded: the Latin subsets every page shows above the fold (article text and
  * titles), so phones on slow connections don't reflow the opening lines when the
@@ -22,10 +24,20 @@ interface Props {
 }
 
 const { title, description, canonical } = Astro.props;
+
+/*
+ * The accent (the 10% of the palette) is the colour of the mythology the page
+ * belongs to, else the site's gold. Set on <html> so every token that reads it
+ * (`--main` and the focus rings, see global.css) resolves with it.
+ */
+const [menu, categories] = await Promise.all([getPrimaryMenu(), getAllCategories()]);
+const path = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro.url.pathname}/`;
+const accent = mythologyOf(path, mythologies(menu), categories)?.accent ?? DEFAULT_ACCENT;
+const accentStyle = accent === DEFAULT_ACCENT ? undefined : `--accent-on-light: ${accent.light}; --accent-on-dark: ${accent.dark}`;
 ---
 
 <!doctype html>
-<html lang="es">
+<html lang="es" style={accentStyle}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -36,7 +48,7 @@ const { title, description, canonical } = Astro.props;
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <meta name="generator" content={Astro.generator} />
-    {/* The chrome's colour: brand navy, or the page's deep navy in dark mode (set below and in Header.astro). */}
+    {/* The chrome's colour, brand navy in both themes. */}
     <meta name="theme-color" content="#0b3954" />
     <!--
       Runs before first paint: marks JS as available (the mobile nav relies on it)
@@ -53,7 +65,6 @@ const { title, description, canonical } = Astro.props;
         } catch {}
         const dark = stored ? stored === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
         root.classList.toggle('dark', dark);
-        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#081520' : '#0b3954');
       })();
     </script>
     <title>{title}</title>
