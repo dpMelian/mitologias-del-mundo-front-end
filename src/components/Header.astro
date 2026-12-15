@@ -21,7 +21,7 @@ const articleCount = new Set(myths.flatMap((m) => rootCategory(m, categories)?.p
 
 <a
   href="#contenido"
-  class="sr-only z-50 rounded-base bg-main px-4 py-2 font-semibold text-main-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+  class="sr-only z-50 bg-main px-4 py-2 font-semibold text-main-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
 >
   Saltar al contenido
 </a>
@@ -35,7 +35,7 @@ const articleCount = new Set(myths.flatMap((m) => rootCategory(m, categories)?.p
   <div class="header-bar relative mx-auto flex max-w-wide flex-wrap items-center gap-x-3 px-4 sm:px-6 lg:flex-nowrap lg:gap-x-6">
     <a
       href="/"
-      class="block shrink-0 rounded-base text-main transition-colors duration-150 hover:text-chrome-foreground"
+      class="block shrink-0 text-main transition-colors duration-150 hover:text-chrome-foreground"
       aria-label="Mitologías del Mundo: inicio"
     >
       <span class="site-logo block h-12 sm:h-14" aria-hidden="true"></span>
@@ -118,7 +118,7 @@ const articleCount = new Set(myths.flatMap((m) => rootCategory(m, categories)?.p
         <Icon name="search" class="size-5 shrink-0" />
         <span class="max-sm:sr-only">Buscar</span>
         <kbd
-          class="search-shortcut ml-auto hidden rounded-sm border border-chrome-foreground/30 px-1.5 font-sans text-xs leading-5 font-normal lg:inline"
+          class="search-shortcut ml-auto hidden border border-chrome-foreground/30 px-1.5 font-sans text-xs leading-5 font-normal lg:inline"
           aria-hidden="true">Ctrl K</kbd
         >
       </button>
@@ -174,9 +174,9 @@ const articleCount = new Set(myths.flatMap((m) => rootCategory(m, categories)?.p
     <pagefind-results max-sub-results="3">
       <script is:inline type="text/pagefind-template">
         <li class="text-foreground">
-          <div class="card-stretch press group relative flex gap-4 rounded-base bg-secondary-background p-3 hover:border-border">
+          <div class="card-stretch press group relative flex gap-4 bg-secondary-background p-3 hover:border-border">
             {{#if meta.image}}
-            <img src="{{ meta.image | safeUrl }}" alt="" width="72" height="72" loading="lazy" decoding="async" class="size-18 shrink-0 rounded-sm object-cover">
+            <img src="{{ meta.image | safeUrl }}" alt="" width="72" height="72" loading="lazy" decoding="async" class="size-18 shrink-0 object-cover">
             {{/if}}
             <div class="min-w-0">
               <a href="{{ meta.url | default(url) | safeUrl }}" class="card-stretch-link font-serif text-lg leading-tight font-heading text-foreground underline decoration-transparent decoration-2 underline-offset-4 group-hover:decoration-main">{{ meta.title }}</a>
@@ -211,7 +211,7 @@ const articleCount = new Set(myths.flatMap((m) => rootCategory(m, categories)?.p
 
   /* Ghost buttons on the ink band. The icon or label carries the contrast. */
   .chrome-button {
-    @apply rounded-base text-chrome-foreground transition-colors duration-150 ease-(--ease) hover:bg-chrome-foreground/10;
+    @apply text-chrome-foreground transition-colors duration-150 ease-(--ease) hover:bg-chrome-foreground/10;
   }
 
   /*
@@ -252,7 +252,7 @@ const articleCount = new Set(myths.flatMap((m) => rootCategory(m, categories)?.p
 
   @media (min-width: 64rem) {
     .nav-top {
-      @apply min-h-0 rounded-base px-3 py-2 whitespace-nowrap;
+      @apply min-h-0 px-3 py-2 whitespace-nowrap;
       border-bottom: 0;
     }
     /* The current area is marked with an accent rule under its label. */
@@ -269,7 +269,7 @@ const articleCount = new Set(myths.flatMap((m) => rootCategory(m, categories)?.p
       --ring: var(--ring-surface);
       --main: var(--main-surface);
       --main-foreground: var(--main-surface-foreground);
-      @apply absolute inset-x-4 top-full z-40 rounded-b-lg border border-t-0 border-border bg-background px-8 pt-6 pb-8 text-foreground sm:inset-x-6;
+      @apply absolute inset-x-4 top-full z-40 border border-t-0 border-border bg-background px-8 pt-6 pb-8 text-foreground sm:inset-x-6;
     }
     .nav-myths {
       @apply grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-x-8 gap-y-6;
@@ -315,7 +315,7 @@ const articleCount = new Set(myths.flatMap((m) => rootCategory(m, categories)?.p
     @apply text-chrome-foreground/65;
   }
   .theme-thumb {
-    @apply absolute inset-y-2 left-0.5 rounded-sm bg-chrome-foreground/15 sm:inset-y-1 sm:left-1;
+    @apply absolute inset-y-2 left-0.5 bg-chrome-foreground/15 sm:inset-y-1 sm:left-1;
     width: var(--cell);
     transition: translate var(--duration-press) var(--ease);
   }

@@ -21,7 +21,7 @@ const readingTimes = await getReadingTimes();
   use the stretched-link pattern; thumbnails are decorative.
 */}
 <aside class="related-pages xl:sticky xl:top-0 xl:pt-14 xl:pb-8" aria-labelledby="related-title" data-pagefind-ignore>
-  <div class="rounded-base border border-rule bg-secondary-background p-5">
+  <div class="border border-rule bg-secondary-background p-5">
     <h2 id="related-title" class="font-serif text-xl leading-tight font-heading">
       <span class="eyebrow mb-1 block">Más en</span>
       {name}
@@ -29,7 +29,7 @@ const readingTimes = await getReadingTimes();
     <ul role="list" class="mt-3 grid gap-x-6 divide-y divide-rule sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-1 xl:divide-y">
       {
         cards.map((card) => (
-          <li class="card-stretch group relative flex items-center gap-3 rounded-sm py-2.5">
+          <li class="card-stretch group relative flex items-center gap-3 py-2.5">
             {card.image ? (
               <img
                 src={smallestSource(card.image, Math.ceil(112 * coverScale(card.image, 1)))}
@@ -38,10 +38,10 @@ const readingTimes = await getReadingTimes();
                 height="56"
                 loading="lazy"
                 decoding="async"
-                class="size-14 shrink-0 rounded-sm object-cover"
+                class="size-14 shrink-0 object-cover"
               />
             ) : (
-              <span class="grid size-14 shrink-0 place-items-center rounded-sm bg-main/25 text-foreground/40" aria-hidden="true">
+              <span class="grid size-14 shrink-0 place-items-center bg-main/25 text-foreground/40" aria-hidden="true">
                 <span class="phoenix-mark w-3/5" />
               </span>
             )}

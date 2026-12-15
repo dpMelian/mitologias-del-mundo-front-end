@@ -24,7 +24,7 @@ pagefind-modal {
   --pf-outline-focus: var(--ring);
   --pf-outline-width: 3px;
   --pf-outline-offset: 2px;
-  --pf-border-radius: 6px;
+  --pf-border-radius: 0;
   --pf-input-height: 52px;
   --pf-input-font-size: 18px;
   --pf-summary-font-size: 15px;
@@ -40,8 +40,17 @@ pagefind-modal {
 @media (min-width: 641px) {
   :is(*, #\#):is(*, #\#):is(*, #\#) dialog.pf-modal {
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: 0;
   }
+}
+
+/*
+ * Square corners, like the rest of the site. Pagefind hard-codes 3 to 12px
+ * radii on some parts (the clear button, skeletons, chips, key hints), beside
+ * --pf-border-radius, so one rule one id stronger than its own squares them all.
+ */
+:is(*, #\#):is(*, #\#):is(*, #\#):is(*, #\#) :is(.pf-modal, .pf-modal *) {
+  border-radius: 0;
 }
 
 /* Ink at 60%. Literal, because older browsers don't let ::backdrop inherit variables. */
@@ -56,7 +65,7 @@ pagefind-modal {
 :is(*, #\#):is(*, #\#):is(*, #\#) .pf-modal-header .pf-input {
   height: var(--pf-input-height);
   padding-inline-start: 40px;
-  border-radius: 6px;
+  border-radius: 0;
 }
 :is(*, #\#):is(*, #\#):is(*, #\#) .pf-modal-header .pf-input-wrapper::before {
   width: 18px;
@@ -82,7 +91,7 @@ pagefind-modal {
   height: 44px;
   color: var(--foreground);
   border: 1px solid var(--rule);
-  border-radius: 6px;
+  border-radius: 0;
   transition: border-color var(--duration-press) var(--ease);
 }
 :is(*, #\#):is(*, #\#):is(*, #\#) .pf-modal-close:hover {
