@@ -372,8 +372,8 @@ const articleCount = new Set(myths.flatMap((m) => rootCategory(m, categories)?.p
   });
 
   // Search. The Pagefind UI loads on first use (hover or focus on any trigger
-  // starts it early), so pages that never search don't pay for it. Triggers are
-  // the header button and any `[data-search-trigger]` on the page (the home hero).
+  // starts it early), so pages that never search don't pay for it. Any
+  // `[data-search-trigger]` opens it; today that is only the header button.
   const headerSearch = document.querySelector<HTMLButtonElement>('.search-toggle');
   const searchTriggers = [...document.querySelectorAll<HTMLButtonElement>('[data-search-trigger]')];
   const searchTemplate = document.querySelector<HTMLTemplateElement>('#search-modal');
