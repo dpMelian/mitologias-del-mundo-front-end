@@ -14,11 +14,12 @@ export default defineConfig({
 
   vite: {
     plugins: [tailwindcss()],
-    // The search UI is only reached through a dynamic import on first use, so
-    // Vite's dev scan misses it and re-optimizes mid-session; the import then
-    // fails ("504 Outdated Optimize Dep"). Pre-bundling it at startup avoids that.
+    // The search UI and the home sky's animations (Anime.js) are only reached
+    // through dynamic imports, so Vite's dev scan misses them and re-optimizes
+    // mid-session; the import then fails ("504 Outdated Optimize Dep").
+    // Pre-bundling them at startup avoids that.
     optimizeDeps: {
-      include: ['@pagefind/component-ui'],
+      include: ['@pagefind/component-ui', 'animejs', 'animejs/svg'],
     },
   },
 

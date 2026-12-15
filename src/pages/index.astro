@@ -1,11 +1,8 @@
 ---
-import { getImage } from 'astro:assets';
-import Icon from '@/components/Icon.astro';
-import heroArt from '@/assets/hero.jpg';
 import BlockRenderer from '@/components/BlockRenderer.astro';
+import Sky from '@/components/Sky.astro';
 import Layout from '@/layouts/Layout.astro';
 import { firstContentImage } from '@/lib/archive';
-import { NEW_TAB_NOTE } from '@/lib/content';
 import { coverScale } from '@/lib/images';
 import { mythologies, rootCategory } from '@/lib/menu';
 import { getAllCategories, getAllPages, getFrontPage, getPrimaryMenu } from '@/lib/wp';
@@ -44,15 +41,6 @@ const cardSizes = (image: { width: number | null; height: number | null }) => {
   return `(min-width: 1024px) ${Math.ceil(296 * scale)}px, (min-width: 640px) ${Math.ceil(33 * scale)}vw, ${Math.ceil(50 * scale)}vw`;
 };
 
-/**
- * The hero painting ("Imagen de la cabecera" on the live site, a photo by
- * mark6mauno), resized to WebP at build time (AVIF came out larger for this
- * painting). It is drawn as tall as the band (about 540px), so `object-cover`
- * makes it at least ~1000px wide; wider on very wide screens.
- */
-const HERO_SIZES = '(min-width: 2200px) 60vw, 1040px';
-const hero = await getImage({ src: heroArt, widths: [1000, 1400, 1800, 2400], format: 'webp', quality: 70 });
-
 /** Front-page galleries that only repeat the mythology cards are left out. */
 const hubs = new Set(myths.map((m) => m.href));
 const blocks = page.blocks.filter(
@@ -62,73 +50,32 @@ const blocks = page.blocks.filter(
 
 <Layout title={page.seo?.title || page.title} description={page.seo?.metaDesc}>
   {/*
-    Search-first hero. Kept short on phones (over half the readers), so the
-    first row of mythologies shows on the first screen.
+    The hero on a night sky: from lg, the real stars around Orion with the
+    site's phoenix drawn over them fill the right column (Sky.astro), and a
+    caption under the text leads to the lesson further down. Search lives in
+    the header. Phones (over half the readers) keep the hero short and plain,
+    so the first row of mythologies shows on the first screen.
   */}
   <section class="on-chrome relative overflow-hidden bg-chrome text-chrome-foreground">
-    {/*
-      The original site's header painting, from lg up: it fills the band to the
-      right of the text and fades into the navy, so the text never sits on it.
-      Phones keep the plain band (the first row of mythologies has to fit on
-      their first screen) and never download it: no source matches below lg.
-    */}
-    <div class="hero-art pointer-events-none absolute inset-y-0 right-0 hidden lg:block" aria-hidden="true">
-      <picture class="block size-full">
-        <source media="(min-width: 1024px)" type="image/webp" srcset={hero.srcSet.attribute} sizes={HERO_SIZES} />
-        <img
-          src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
-          alt=""
-          width={heroArt.width}
-          height={heroArt.height}
-          decoding="async"
-          fetchpriority="high"
-          class="size-full object-cover"
+    {/* Not positioned, so the sky's backdrop and shade span the whole band. */}
+    <div class="mx-auto max-w-wide px-4 sm:px-6 lg:grid lg:grid-cols-[36rem_1fr] lg:grid-rows-[1fr_auto] lg:gap-x-12">
+      <div class="relative z-10 max-w-2xl pt-8 pb-10 sm:pt-14 sm:pb-16 lg:col-start-1 lg:row-start-1 lg:self-center lg:py-12">
+        <h1
+          class="text-[clamp(2.375rem,1.6rem+3.6vw,4.75rem)] text-chrome-foreground lg:text-[clamp(3.25rem,1rem+3.4vw,4.5rem)]"
+          set:html={page.title}
         />
-      </picture>
-    </div>
-    {/* The live site credited it in a "Créditos" widget; here the credit sits on the painting. */}
-    <p class="absolute right-4 bottom-3 hidden text-xs lg:block">
-      <a
-        href="https://flic.kr/p/hve3QV"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="inline-flex items-center gap-1 rounded-sm bg-chrome px-2 py-1 text-chrome-foreground/80 underline decoration-chrome-foreground/40 underline-offset-2 transition-colors duration-150 hover:text-chrome-foreground hover:decoration-main"
-      >
-        Imagen: mark6mauno
-        <Icon name="arrow-up-right" class="size-3 shrink-0" />
-        <span class="sr-only"> {NEW_TAB_NOTE}</span>
-      </a>
-    </p>
-    <div class="relative mx-auto max-w-wide px-4 pt-8 pb-10 sm:px-6 sm:pt-14 sm:pb-16 lg:py-20">
-      {/* Narrower from lg, where the painting takes the rest of the band. */}
-      <div class="max-w-2xl lg:max-w-xl">
-        <p class="text-sm font-semibold text-main sm:text-base">Enciclopedia de mitología</p>
-        <h1 class="mt-3 text-[clamp(2.375rem,1.6rem+3.6vw,4.75rem)] text-chrome-foreground sm:mt-4" set:html={page.title} />
-        <p class="mt-4 font-prose text-lg leading-relaxed text-chrome-foreground/80 sm:mt-6 sm:text-xl">
+        <p class="mt-4 font-prose text-lg leading-relaxed text-chrome-foreground/80 sm:mt-6 sm:text-xl lg:mt-5">
           Dioses, héroes, criaturas y lugares de las grandes mitologías de la historia, explicados con claridad.
         </p>
-        <button
-          type="button"
-          class="mt-6 flex h-14 w-full max-w-xl items-center gap-3 rounded-base border border-chrome-foreground/30 bg-chrome-foreground/[0.06] px-4 text-left text-chrome-foreground/80 transition-colors duration-150 ease-(--ease) hover:border-chrome-foreground/70 hover:text-chrome-foreground sm:mt-9"
-          data-search-trigger
-          aria-haspopup="dialog"
-          aria-expanded="false"
-        >
-          <Icon name="search" class="size-5 shrink-0" />
-          <span class="truncate">Busca dioses, mitos, criaturas…</span>
-          <kbd
-            class="search-shortcut ml-auto hidden rounded-sm border border-chrome-foreground/30 px-1.5 font-sans text-xs leading-5 sm:inline"
-            aria-hidden="true">Ctrl K</kbd
-          >
-        </button>
         {
           articleCount > 0 && (
-            <p class="mt-4 text-sm text-chrome-foreground/75">
+            <p class="mt-5 text-sm text-chrome-foreground/75 sm:mt-6">
               {articleCount} artículos sobre {myths.length} mitologías
             </p>
           )
         }
       </div>
+      <Sky variant="hero" menu={menu} />
     </div>
   </section>
 
@@ -139,7 +86,7 @@ const blocks = page.blocks.filter(
     <ul role="list" class="mt-6 grid grid-cols-2 gap-3 sm:mt-8 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
       {
         myths.map((myth, i) => (
-          <li class="card-stretch press group relative flex flex-col overflow-hidden rounded-base bg-secondary-background text-foreground hover:border-border">
+          <li class="card-stretch press group relative flex flex-col p-1.5 text-foreground hover:border-border sm:p-2">
             {myth.image ? (
               <img
                 src={myth.image.src}
@@ -157,7 +104,7 @@ const blocks = page.blocks.filter(
                 <span class="phoenix-mark w-1/3" />
               </div>
             )}
-            <div class="flex flex-1 flex-col px-3 pt-2.5 pb-3 sm:px-4 sm:pt-3 sm:pb-4">
+            <div class="flex flex-1 flex-col px-1.5 pt-2.5 pb-1.5 sm:px-2 sm:pt-3 sm:pb-2">
               <h3 class="font-serif text-lg leading-tight font-heading sm:text-xl">
                 <a
                   href={myth.href}
@@ -190,60 +137,11 @@ const blocks = page.blocks.filter(
     </ul>
   </section>
 
+  {/* The lesson: the same stars, as each mythology joined them. */}
+  <Sky variant="section" menu={menu} class="mt-14 sm:mt-20" />
+
   <section class="pt-14 sm:pt-20" aria-label="Sobre las mitologías del mundo">
     <BlockRenderer blocks={blocks} />
   </section>
 </Layout>
 
-<style>
-  /*
-   * From just past the text column (the container's left edge, its 1.5rem
-   * padding and the 36rem column) to the band's right edge, at any screen
-   * width, so nothing of it reaches the text.
-   *
-   * It blends into the band in two layers. The mask fades it in over `--fade`
-   * along a smoothstep curve: a straight ramp shows a hard line where it ends.
-   * The ::after wash tints it with the band's navy, strongest on the left and
-   * at the top and bottom edges, so the painting's warm colours reach full
-   * strength only well inside it. Both use --chrome, so they follow the theme.
-   */
-  .hero-art {
-    --fade: min(24rem, 50%);
-    left: calc(max(0px, (100% - var(--wide)) / 2) + 38rem);
-    mask-image: linear-gradient(
-      to right,
-      transparent 0,
-      rgb(0 0 0 / 0.03) calc(var(--fade) * 0.1),
-      rgb(0 0 0 / 0.1) calc(var(--fade) * 0.2),
-      rgb(0 0 0 / 0.22) calc(var(--fade) * 0.3),
-      rgb(0 0 0 / 0.35) calc(var(--fade) * 0.4),
-      rgb(0 0 0 / 0.5) calc(var(--fade) * 0.5),
-      rgb(0 0 0 / 0.65) calc(var(--fade) * 0.6),
-      rgb(0 0 0 / 0.78) calc(var(--fade) * 0.7),
-      rgb(0 0 0 / 0.9) calc(var(--fade) * 0.8),
-      rgb(0 0 0 / 0.97) calc(var(--fade) * 0.9),
-      black var(--fade)
-    );
-  }
-  .hero-art::after {
-    --wash: var(--chrome);
-    content: '';
-    position: absolute;
-    inset: 0;
-    background:
-      linear-gradient(
-        to right,
-        color-mix(in oklab, var(--wash) 70%, transparent) 0,
-        color-mix(in oklab, var(--wash) 45%, transparent) calc(var(--fade) * 0.8),
-        color-mix(in oklab, var(--wash) 18%, transparent) calc(var(--fade) * 1.4),
-        transparent calc(var(--fade) * 2)
-      ),
-      linear-gradient(
-        to bottom,
-        color-mix(in oklab, var(--wash) 45%, transparent) 0,
-        transparent 4rem,
-        transparent calc(100% - 5rem),
-        color-mix(in oklab, var(--wash) 55%, transparent) 100%
-      );
-  }
-</style>
