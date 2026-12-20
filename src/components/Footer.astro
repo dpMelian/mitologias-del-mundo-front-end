@@ -2,7 +2,8 @@
 import Icon from '@/components/Icon.astro';
 import { BLOG } from '@/lib/blog';
 import { NEW_TAB_NOTE } from '@/lib/content';
-import { mythologies, sitePages } from '@/lib/menu';
+import { TEACHERS } from '@/lib/docentes';
+import { LEGAL_PAGES, mythologies, sitePages } from '@/lib/menu';
 import { getAllPosts, getPrimaryMenu } from '@/lib/wp';
 import PostDate from './PostDate.astro';
 
@@ -14,11 +15,6 @@ const myths = mythologies(menu);
 const pages = sitePages(menu);
 /** The live site's "Blog" widget listed the latest posts on every page; the footer does that now. */
 const latestPosts = posts.slice(0, 3);
-
-const legal = [
-  { label: 'Política de privacidad', href: '/politica-privacidad/' },
-  { label: 'Política de cookies', href: '/politica-de-cookies-ue/' },
-];
 
 /**
  * The live site's "Síguenos en las redes" widget (a custom HTML widget, which
@@ -112,7 +108,7 @@ const social = [
       <nav aria-label="Sitio">
         <h2 class="footer-heading">El sitio</h2>
         <ul role="list" class="footer-list">
-          {[...pages, ...legal].map((item) => <li><a href={item.href}>{item.label}</a></li>)}
+          {[TEACHERS, ...pages, ...LEGAL_PAGES].map((item) => <li><a href={item.href}>{item.label}</a></li>)}
         </ul>
       </nav>
     </div>

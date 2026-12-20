@@ -73,6 +73,25 @@ export function sitePages(menu: MenuItem[]): MenuItem[] {
   return menu.filter((item) => item.children.length === 0);
 }
 
+/** The legal pages, linked from the footer. */
+export const LEGAL_PAGES = [
+  { label: 'Política de privacidad', href: '/politica-privacidad/' },
+  { label: 'Política de cookies', href: '/politica-de-cookies-ue/' },
+];
+
+/**
+ * Pages about the site rather than mythology: the menu's site pages and the
+ * legal pages, including the older cookie policy, which is still published
+ * though only the EU one is linked. They get no Google Classroom share link.
+ */
+export function isAboutSite(uri: string, menu: MenuItem[]): boolean {
+  return (
+    sitePages(menu).some((page) => page.href === uri) ||
+    LEGAL_PAGES.some((page) => page.href === uri) ||
+    uri === '/politica-de-cookies/'
+  );
+}
+
 /**
  * The mythology's root category, by convention the hub's slug under
  * `/category/` (`/mitologia-griega/` → `/category/mitologia-griega/`).

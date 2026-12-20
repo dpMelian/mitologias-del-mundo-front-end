@@ -10,9 +10,10 @@ import Layout from '@/layouts/Layout.astro';
 import { pageCards, pageCrumbs, relatedPages, relatedPosts } from '@/lib/archive';
 import { isoDay, isPost, postCrumbs } from '@/lib/blog';
 import { coverScale, smallestSource } from '@/lib/images';
+import { isAboutSite } from '@/lib/menu';
 import { pageOutline } from '@/lib/outline';
 import { getReadingTimes } from '@/lib/reading';
-import { getAllCategories, getAllEntries, getAllPages, getAllPosts } from '@/lib/wp';
+import { getAllCategories, getAllEntries, getAllPages, getAllPosts, getPrimaryMenu } from '@/lib/wp';
 import type { WPPage, WPPost } from '@/types/wp';
 
 export const getStaticPaths = (async () => {
@@ -31,7 +32,7 @@ export const getStaticPaths = (async () => {
 
 const { page } = Astro.props as { page: WPPage | WPPost };
 const post = isPost(page) ? page : null;
-const [categories, entries, posts] = await Promise.all([getAllCategories(), getAllEntries(), getAllPosts()]);
+const [categories, entries, posts, menu] = await Promise.all([getAllCategories(), getAllEntries(), getAllPosts(), getPrimaryMenu()]);
 const crumbs = post ? postCrumbs() : pageCrumbs(page, categories);
 
 // Search results show the same image as archive cards, at thumbnail size
@@ -50,6 +51,8 @@ const showOutline = outline.length >= 3;
 const hasOwnToc = page.blocks.some((block) => block.name === 'core/html' && block.originalContent?.includes('tabladecontenidos'));
 const related = post ? relatedPosts(post, posts) : relatedPages(page as WPPage, categories, entries);
 const readingMinutes = (await getReadingTimes()).get(page.uri);
+/** Articles get a Google Classroom share link; pages about the site (contact, legal) don't. */
+const share = isAboutSite(page.uri, menu) ? undefined : page.uri;
 /** Worth a mention when the post was edited on a later day than it went out. */
 const updated = post && isoDay(post.modified) > isoDay(post.date) ? post.modified : null;
 ---
@@ -74,7 +77,7 @@ const updated = post && isoDay(post.modified) > isoDay(post.date) ? post.modifie
     {/* Articles are the only pages in the search index (see integrations/pagefind.ts). */}
     <article data-pagefind-body class="article-main min-w-0">
       {searchImage && <span hidden data-pagefind-meta="image[data-src]" data-src={searchImage}></span>}
-      <PageTitle title={page.title} crumbs={crumbs} readingMinutes={readingMinutes}>
+      <PageTitle title={page.title} crumbs={crumbs} readingMinutes={readingMinutes} share={share}>
         {
           post && (
             <p slot="meta" class="text-sm font-semibold text-muted-foreground" data-pagefind-ignore>

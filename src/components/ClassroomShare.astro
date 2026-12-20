@@ -1,0 +1,48 @@
+---
+/**
+ * "Compartir en Google Classroom" under an article's title: a plain link to
+ * Google's share page, which lets a teacher post the article to a class as
+ * material, an assignment, a question or an announcement. No Google script:
+ * Google documents classroom.google.com/share?url=… for sites that want to
+ * control the button themselves.
+ *
+ * Google's brand rules ask for the Classroom icon, unmodified, on the left.
+ * public/google-classroom.svg is their own "classic" square icon from
+ * gstatic.com, served from this site, so readers' browsers only contact
+ * Google when they follow the link. Its green and yellow are the one place
+ * outside the site's palette, and they read on marble and on the night page.
+ *
+ * It opens a new tab, like external links in articles: an arrow for sight,
+ * the words for screen readers.
+ */
+import Icon from '@/components/Icon.astro';
+import { NEW_TAB_NOTE } from '@/lib/content';
+
+interface Props {
+  /** The article's path, e.g. /zeus/. */
+  path: string;
+  class?: string;
+}
+
+const { path, class: className } = Astro.props;
+const url = new URL(path, Astro.site).href;
+const href = `https://classroom.google.com/share?url=${encodeURIComponent(url)}`;
+---
+
+<a
+  href={href}
+  target="_blank"
+  rel="noopener noreferrer"
+  class:list={[
+    'group inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-muted-foreground no-underline transition-colors duration-150 ease-(--ease) hover:text-foreground sm:min-h-8',
+    className,
+  ]}
+  data-pagefind-ignore
+>
+  <img src="/google-classroom.svg" alt="" width="20" height="20" class="size-5 shrink-0" />
+  <span class="underline decoration-transparent decoration-2 underline-offset-4 transition-colors duration-150 ease-(--ease) group-hover:decoration-main">
+    Compartir en Google Classroom
+  </span>
+  <Icon name="arrow-up-right" class="-ml-1 size-3.5 shrink-0" />
+  <span class="sr-only"> {NEW_TAB_NOTE}</span>
+</a>

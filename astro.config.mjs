@@ -7,6 +7,9 @@ import pagefind from './src/integrations/pagefind';
 
 // https://astro.build/config
 export default defineConfig({
+  // The public address. Absolute URLs (the Google Classroom share links) are built from it.
+  site: 'https://mitologiasdelmundo.com',
+
   // Astro 7's default ('jsx') drops the whitespace between elements, which
   // joins inline text ("por" and the author's name, breadcrumbs, labels) unless
   // every template adds {" "}. `true` collapses whitespace like Astro 5 did.
