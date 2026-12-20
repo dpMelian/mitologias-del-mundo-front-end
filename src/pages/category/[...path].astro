@@ -35,7 +35,7 @@ const cards = pageCards(category.pageUris, entries);
 ---
 
 <Layout title={`${category.name} - Mitologías del mundo`} description={category.description ?? undefined}>
-  <PageTitle title={category.name} crumbs={crumbs} eyebrow="Categoría" width="wide">
+  <PageTitle title={category.name} crumbs={crumbs} width="wide">
     {category.description && <p class="mt-6 max-w-measure font-prose text-xl text-muted-foreground">{category.description}</p>}
     <p class="mt-5 text-base text-muted-foreground">
       {cards.length === 1 ? '1 artículo' : `${cards.length} artículos`}

@@ -333,7 +333,11 @@
     outline-offset: 3px;
   }
 
-  /* Small label above a title or a section ("Categoría", "Explora"). Sentence case. */
+  /*
+   * Small label for a sidebar block ("En esta página", "Más en"). Sentence
+   * case. Never a kicker above a page or hero title: the breadcrumbs and the
+   * title say what the page is.
+   */
   .eyebrow {
     @apply font-sans text-sm font-semibold text-muted-foreground;
   }
