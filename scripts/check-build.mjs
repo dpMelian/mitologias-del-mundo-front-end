@@ -8,7 +8,8 @@
 //    must never replace the live site.
 // 2. Every URL in the live WordPress sitemap has a page in dist/. Existing URLs
 //    carry the site's search ranking, so losing one is a deploy blocker.
-// 3. The home page and the search index exist.
+// 3. The home page, the search index and ads.txt (AdSense limits ads on a site
+//    without it) exist.
 // 4. The WordPress application password appears nowhere in the output.
 //
 // Reads WP_DOMAIN (and WP_APP_PASSWORD, if set) from the environment; the npm
@@ -52,7 +53,7 @@ if (pages.length < MIN_PAGES) {
 }
 
 // 3. Required files.
-for (const required of ['index.html', 'pagefind/pagefind-entry.json']) {
+for (const required of ['index.html', 'pagefind/pagefind-entry.json', 'ads.txt']) {
   if (!existsSync(join(DIST, required))) fail(`Missing ${required}.`);
 }
 

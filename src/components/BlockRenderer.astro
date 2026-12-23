@@ -2,13 +2,16 @@
 import { prepareContent } from '@/lib/content';
 import { wpautop } from '@/lib/wpautop';
 import type { WPBlock } from '@/types/wp';
+import AdSlot from './AdSlot.astro';
 import GalleryGrid from './GalleryGrid.astro';
 
 interface Props {
   blocks: WPBlock[];
+  /** Indexes of the blocks to put an in-article ad before (`adBreaks()` in lib/ads.ts). */
+  adBreaks?: Set<number>;
 }
 
-const { blocks } = Astro.props;
+const { blocks, adBreaks } = Astro.props;
 
 /** Blocks with no renderer yet. Logged once per name so missing support is visible in dev. */
 const warned = new Set<string>();
@@ -46,43 +49,48 @@ const html = (content: string | null | undefined) => prepareContent(content);
 
 <div class="wp-content">
   {
-    blocks.map((block) => {
-      switch (block.name) {
-        // Static blocks: the saved markup is the final markup.
-        case 'core/paragraph':
-        case 'core/heading':
-        case 'core/image':
-        case 'core/quote':
-        case 'core/verse':
-        case 'core/table':
-        case 'core/spacer':
-        case 'core/separator':
-        // Custom HTML: tables of contents, the /maat/ collapsible and its script,
-        // and hand-written JSON-LD. Passed through as-is.
-        case 'core/html':
-          return <Fragment set:html={html(block.originalContent)} />;
+    blocks.map((block, i) => [
+      // Ads go only before h2 blocks (see adBreaks), so they never split a
+      // block's markup from a sibling it depends on.
+      adBreaks?.has(i) && <AdSlot placement="in-article" />,
+      (() => {
+        switch (block.name) {
+          // Static blocks: the saved markup is the final markup.
+          case 'core/paragraph':
+          case 'core/heading':
+          case 'core/image':
+          case 'core/quote':
+          case 'core/verse':
+          case 'core/table':
+          case 'core/spacer':
+          case 'core/separator':
+          // Custom HTML: tables of contents, the /maat/ collapsible and its script,
+          // and hand-written JSON-LD. Passed through as-is.
+          case 'core/html':
+            return <Fragment set:html={html(block.originalContent)} />;
 
-        // Blocks whose final markup comes from PHP rendering.
-        case 'core/list':
-        case 'complianz/document':
-          return <Fragment set:html={html(block.dynamicContent)} />;
+          // Blocks whose final markup comes from PHP rendering.
+          case 'core/list':
+          case 'complianz/document':
+            return <Fragment set:html={html(block.dynamicContent)} />;
 
-        case 'core/gallery':
-          return <Fragment set:html={html(block.dynamicContent ?? block.originalContent)} />;
+          case 'core/gallery':
+            return <Fragment set:html={html(block.dynamicContent ?? block.originalContent)} />;
 
-        // Classic-editor content has no <p> tags.
-        case 'core/freeform':
-          return <Fragment set:html={html(wpautop(block.originalContent))} />;
+          // Classic-editor content has no <p> tags.
+          case 'core/freeform':
+            return <Fragment set:html={html(wpautop(block.originalContent))} />;
 
-        case 'fooplugins/foogallery':
-          return <GalleryGrid items={block.gallery ?? []} />;
+          case 'fooplugins/foogallery':
+            return <GalleryGrid items={block.gallery ?? []} />;
 
-        // The only shortcode is the Contact Form 7 form on /contacto/, which
-        // needs its own front-end implementation.
-        case 'core/shortcode':
-        default:
-          return unsupported(block);
-      }
-    })
+          // The only shortcode is the Contact Form 7 form on /contacto/, which
+          // needs its own front-end implementation.
+          case 'core/shortcode':
+          default:
+            return unsupported(block);
+        }
+      })(),
+    ])
   }
 </div>

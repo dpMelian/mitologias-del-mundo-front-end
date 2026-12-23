@@ -8,6 +8,7 @@ import '@fontsource-variable/vollkorn/index.css';
 import '@/styles/global.css';
 import Footer from '@/components/Footer.astro';
 import Header from '@/components/Header.astro';
+import { ADSENSE_CLIENT, ADS_LIVE } from '@/lib/ads';
 import { DEFAULT_ACCENT, mythologies, mythologyOf } from '@/lib/menu';
 import { getAllCategories, getPrimaryMenu } from '@/lib/wp';
 /*
@@ -71,6 +72,22 @@ const accentStyle = accent === DEFAULT_ACCENT ? undefined : `--accent-on-light: 
     <title>{title}</title>
     {description && <meta name="description" content={description} />}
     {canonical && <link rel="canonical" href={canonical} />}
+    {/*
+      AdSense, production builds only (lib/ads.ts). Google's tag, unchanged,
+      on every page: it fills the ad slots (AdSlot.astro), runs whatever Auto
+      ads AdSense allows, and serves the consent message (Privacidad y
+      mensajes). Async, so it never blocks rendering.
+    */}
+    {
+      ADS_LIVE && (
+        <script
+          is:inline
+          async
+          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`}
+          crossorigin="anonymous"
+        ></script>
+      )
+    }
   </head>
   <body>
     <Header />

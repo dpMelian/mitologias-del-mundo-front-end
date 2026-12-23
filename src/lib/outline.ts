@@ -12,8 +12,17 @@ export interface OutlineEntry {
   label: string;
 }
 
-/** Ids the page shell already uses: skip link target, nav, search template, outline and related labels, home grid. */
-const RESERVED_IDS = ['contenido', 'site-nav', 'search-modal', 'outline-title', 'related-title', 'mitologias', 'mitologias-titulo'];
+/** Ids the page shell already uses: skip link target, nav, search template, outline, books and related labels, home grid. */
+const RESERVED_IDS = [
+  'contenido',
+  'site-nav',
+  'search-modal',
+  'outline-title',
+  'para-seguir-leyendo',
+  'related-title',
+  'mitologias',
+  'mitologias-titulo',
+];
 
 /** "¿Qué es un mito?" → "que-es-un-mito" */
 export function slugify(text: string): string {

@@ -1,0 +1,57 @@
+---
+/**
+ * "Para seguir leyendo": books about the myth after its text, like the
+ * further-reading list of a reference work (titles in italics, author and
+ * edition, a line on why). The books and links come from lib/books.ts.
+ *
+ * The links are affiliate links, so they say so (Spanish law requires
+ * commercial links to be identifiable, and Awin requires disclosure) and carry
+ * `rel="sponsored"` for search engines. They keep the referrer, which Awin may
+ * use to validate clicks, so no `noreferrer`. They open a new tab with the same
+ * cue as external links in articles. Search doesn't index the block.
+ */
+import { affiliateUrl, STORE, type Book } from '@/lib/books';
+import { NEW_TAB_NOTE } from '@/lib/content';
+import Icon from './Icon.astro';
+
+interface Props {
+  books: Book[];
+  /** The myth's slug, reported by Awin with each click. */
+  clickref: string;
+}
+
+const { books, clickref } = Astro.props;
+---
+
+<section class="mt-16" aria-labelledby="para-seguir-leyendo" data-pagefind-ignore>
+  <h2 id="para-seguir-leyendo" class="text-[clamp(1.625rem,1.4rem+0.9vw,2.125rem)]">Para seguir leyendo</h2>
+  <ul role="list" class="mt-3 divide-y divide-rule">
+    {
+      books.map((book) => (
+        <li class="py-4">
+          {/* A block link: the title row is the target, 44px tall on one line. */}
+          <a
+            href={affiliateUrl(book, clickref)}
+            target="_blank"
+            rel="sponsored noopener"
+            class="book-link block py-2 text-xl leading-snug text-link underline decoration-1 underline-offset-[0.2em] transition-colors duration-150 hover:text-foreground hover:decoration-main hover:decoration-[3px]"
+          >
+            {/* No space before the arrow, or the underline runs on under it. */}
+            <cite>{book.title}</cite><Icon name="arrow-up-right" class="ml-1 inline size-[0.7em] align-[0.05em]" /><span class="sr-only"> {NEW_TAB_NOTE}</span>
+          </a>
+          <p class="text-sm text-muted-foreground">
+            {book.author}
+            <span aria-hidden="true"> · </span>
+            <span class="sr-only">, </span>
+            {book.edition}
+          </p>
+          <p class="mt-2 text-lg leading-relaxed">{book.note}</p>
+        </li>
+      ))
+    }
+  </ul>
+  <p class="mt-2 border-t border-rule pt-4 text-sm text-muted-foreground">
+    Enlaces de afiliado a {STORE}: si compras un libro desde aquí, Mitologías del Mundo recibe una pequeña comisión,
+    sin que a ti te cueste más.
+  </p>
+</section>

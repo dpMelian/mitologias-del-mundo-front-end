@@ -1,0 +1,99 @@
+---
+/**
+ * One AdSense ad unit, labelled "Publicidad" between two hairlines, like an
+ * advertisement set into a printed page. The `<ins>` and the push are
+ * Google's own snippet, unchanged (AdSense forbids altering the ad code); the
+ * library itself is loaded once, in Layout.astro.
+ *
+ * Renders nothing in production until the placement's unit has a slot number
+ * (lib/ads.ts), and a placeholder of the reserved size in `astro dev`. The
+ * slot is hidden without JS (ads need it) and when AdSense has no ad to show
+ * (`data-ad-status="unfilled"`), so a page never keeps an empty box.
+ */
+import { ADSENSE_CLIENT, ADS_LIVE, AD_UNITS, type AdPlacement } from '@/lib/ads';
+
+interface Props {
+  placement: AdPlacement;
+  class?: string;
+}
+
+const { placement, class: className } = Astro.props;
+const unit = AD_UNITS[placement];
+const live = ADS_LIVE && unit.slot !== '';
+const preview = import.meta.env.DEV;
+
+/** Google's documented attributes for each format. */
+const formatAttrs =
+  unit.format === 'in-article'
+    ? { 'data-ad-layout': 'in-article', 'data-ad-format': 'fluid' }
+    : { 'data-ad-format': 'auto', 'data-full-width-responsive': 'true' };
+---
+
+{
+  (live || preview) && (
+    <div class:list={['ad-slot', className]} data-ad-placement={placement} data-pagefind-ignore>
+      <p class="ad-label eyebrow">Publicidad</p>
+      {live ? (
+        <>
+          <ins
+            class="adsbygoogle"
+            style="display:block; text-align:center;"
+            data-ad-client={ADSENSE_CLIENT}
+            data-ad-slot={unit.slot}
+            {...formatAttrs}
+          />
+          <script is:inline>
+            (adsbygoogle = window.adsbygoogle || []).push({});
+          </script>
+        </>
+      ) : (
+        <div class="ad-preview" aria-hidden="true">
+          <span>
+            Anuncio «{placement}»
+            {unit.slot ? ` · bloque ${unit.slot}` : ' · sin bloque de anuncios todavía'}
+          </span>
+          <span>Solo en desarrollo: la versión publicada carga AdSense.</span>
+        </div>
+      )}
+    </div>
+  )
+}
+
+<style>
+  @reference "../styles/global.css";
+
+  .ad-slot {
+    margin-block: 2.5rem;
+    border-block: 1px solid var(--rule);
+    padding-block: 0.75rem 1.25rem;
+  }
+  .ad-label {
+    margin-bottom: 0.75rem;
+  }
+
+  /*
+   * Reserved height, so the text below doesn't jump when the ad arrives. Most
+   * ads Google picks for a column this wide on phones are 250–280px tall; a
+   * shorter one leaves a little air, and a taller one grows the box.
+   */
+  .ad-slot ins,
+  .ad-preview {
+    min-height: 250px;
+  }
+
+  .ad-slot:has(ins[data-ad-status='unfilled']) {
+    display: none;
+  }
+  :global(html:not(.js)) .ad-slot {
+    display: none;
+  }
+  @media print {
+    .ad-slot {
+      display: none;
+    }
+  }
+
+  .ad-preview {
+    @apply grid place-content-center gap-1 bg-secondary-background px-4 text-center font-sans text-sm text-muted-foreground;
+  }
+</style>

@@ -1,23 +1,32 @@
 ---
 import type { GetStaticPaths } from 'astro';
+import AdSlot from '@/components/AdSlot.astro';
 import ArticleOutline from '@/components/ArticleOutline.astro';
 import BlockRenderer from '@/components/BlockRenderer.astro';
+import FurtherReading from '@/components/FurtherReading.astro';
 import OutlineDisclosure from '@/components/OutlineDisclosure.astro';
 import PageTitle from '@/components/PageTitle.astro';
 import PostDate from '@/components/PostDate.astro';
 import RelatedPages from '@/components/RelatedPages.astro';
 import Layout from '@/layouts/Layout.astro';
+import { adBreaks } from '@/lib/ads';
 import { pageCards, pageCrumbs, relatedPages, relatedPosts } from '@/lib/archive';
 import { isoDay, isPost, postCrumbs } from '@/lib/blog';
+import { furtherReading, unpublishedBookMyths } from '@/lib/books';
 import { coverScale, smallestSource } from '@/lib/images';
-import { isAboutSite } from '@/lib/menu';
+import { isAboutSite, mythologies, mythologyOf } from '@/lib/menu';
 import { pageOutline } from '@/lib/outline';
-import { getReadingTimes } from '@/lib/reading';
+import { getReadingTimes, mythUris } from '@/lib/reading';
 import { getAllCategories, getAllEntries, getAllPages, getAllPosts, getPrimaryMenu } from '@/lib/wp';
 import type { WPPage, WPPost } from '@/types/wp';
 
 export const getStaticPaths = (async () => {
-  const [pages, posts] = await Promise.all([getAllPages(), getAllPosts()]);
+  const [pages, posts, categories, menu] = await Promise.all([getAllPages(), getAllPosts(), getAllCategories(), getPrimaryMenu()]);
+
+  const stale = unpublishedBookMyths(mythUris(categories, menu));
+  if (stale.length > 0) {
+    console.warn(`[books] BY_MYTH in lib/books.ts lists pages that are not published myths: ${stale.join(', ')}`);
+  }
 
   return [
     // The front page is rendered by index.astro; don't duplicate it under its slug.
@@ -51,8 +60,15 @@ const showOutline = outline.length >= 3;
 const hasOwnToc = page.blocks.some((block) => block.name === 'core/html' && block.originalContent?.includes('tabladecontenidos'));
 const related = post ? relatedPosts(post, posts) : relatedPages(page as WPPage, categories, entries);
 const readingMinutes = (await getReadingTimes()).get(page.uri);
-/** Articles get a Google Classroom share link; pages about the site (contact, legal) don't. */
-const share = isAboutSite(page.uri, menu) ? undefined : page.uri;
+/** Pages about the site (contact, legal) get no Google Classroom share link and no ads. */
+const aboutSite = isAboutSite(page.uri, menu);
+const share = aboutSite ? undefined : page.uri;
+/** In-article ads at section breaks of long articles, and one after the article (lib/ads.ts). */
+const breaks = aboutSite ? undefined : adBreaks(page.blocks);
+/** Myths end with "Para seguir leyendo" (lib/books.ts). */
+const books = mythUris(categories, menu).has(page.uri)
+  ? furtherReading(page.uri, mythologyOf(page.uri, mythologies(menu), categories))
+  : [];
 /** Worth a mention when the post was edited on a later day than it went out. */
 const updated = post && isoDay(post.modified) > isoDay(post.date) ? post.modified : null;
 ---
@@ -101,7 +117,17 @@ const updated = post && isoDay(post.modified) > isoDay(post.date) ? post.modifie
         }
         {showOutline && !hasOwnToc && <OutlineDisclosure entries={outline} />}
       </PageTitle>
-      <BlockRenderer blocks={page.blocks} />
+      <BlockRenderer blocks={page.blocks} adBreaks={breaks} />
+      {
+        (books.length > 0 || !aboutSite) && (
+          <div class="px-4 sm:px-6 xl:px-0">
+            <div class="mx-auto max-w-measure">
+              {books.length > 0 && <FurtherReading books={books} clickref={page.slug} />}
+              {!aboutSite && <AdSlot placement="article-end" />}
+            </div>
+          </div>
+        )
+      }
     </article>
 
     {

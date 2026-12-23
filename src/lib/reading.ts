@@ -3,7 +3,7 @@
  * (creatures and gods are shorter reference entries, where a time adds noise).
  */
 import { parse } from 'node-html-parser';
-import type { MenuItem, WPCategory, WPEntry } from '@/types/wp';
+import type { MenuItem, WPBlock, WPCategory, WPEntry } from '@/types/wp';
 import { mythologies } from './menu';
 import { getAllCategories, getAllEntries, getAllPosts, getPrimaryMenu } from './wp';
 
@@ -21,15 +21,17 @@ const TEXT_BLOCKS = new Set([
   'core/freeform',
 ]);
 
+/** Words of running text in a block; 0 for blocks that aren't text (galleries, images, custom HTML). */
+export function blockWords(block: WPBlock): number {
+  if (!TEXT_BLOCKS.has(block.name)) return 0;
+  // Lists render from dynamicContent; the other blocks only have originalContent.
+  const html = block.dynamicContent || block.originalContent || '';
+  return parse(html).text.split(/\s+/).filter(Boolean).length;
+}
+
 /** Whole minutes to read the page's text, at least 1. */
 export function readingMinutes(page: WPEntry): number {
-  let words = 0;
-  for (const block of page.blocks) {
-    if (!TEXT_BLOCKS.has(block.name)) continue;
-    // Lists render from dynamicContent; the other blocks only have originalContent.
-    const html = block.dynamicContent || block.originalContent || '';
-    words += parse(html).text.split(/\s+/).filter(Boolean).length;
-  }
+  const words = page.blocks.reduce((sum, block) => sum + blockWords(block), 0);
   return Math.max(1, Math.round(words / WORDS_PER_MINUTE));
 }
 

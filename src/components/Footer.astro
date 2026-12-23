@@ -1,5 +1,6 @@
 ---
 import Icon from '@/components/Icon.astro';
+import { ADS_LIVE } from '@/lib/ads';
 import { BLOG } from '@/lib/blog';
 import { NEW_TAB_NOTE } from '@/lib/content';
 import { TEACHERS } from '@/lib/docentes';
@@ -109,6 +110,20 @@ const social = [
         <h2 class="footer-heading">El sitio</h2>
         <ul role="list" class="footer-list">
           {[TEACHERS, ...pages, ...LEGAL_PAGES].map((item) => <li><a href={item.href}>{item.label}</a></li>)}
+          {/*
+            Reopens Google's consent message (AdSense › Privacidad y mensajes),
+            which replaced Complianz's "Gestionar consentimiento". Shown by the
+            script below only where that message applies (the EEA, the UK and
+            Switzerland), so readers elsewhere never get a button that does
+            nothing. Hidden without JS, like everything that needs it.
+          */}
+          {
+            ADS_LIVE && (
+              <li hidden data-consent-item>
+                <button type="button">Configurar cookies</button>
+              </li>
+            )
+          }
         </ul>
       </nav>
     </div>
@@ -121,6 +136,29 @@ const social = [
   </div>
 </footer>
 
+<script>
+  // Google's documented queue for its consent API: callbacks run once the
+  // message's script (loaded by the AdSense tag) is ready.
+  type Googlefc = { callbackQueue: unknown[]; showRevocationMessage: () => void };
+  type TcfApi = (command: string, version: number, callback: (data: { gdprApplies?: boolean } | null, ok: boolean) => void) => void;
+  const consent = window as unknown as { googlefc?: Partial<Googlefc>; __tcfapi?: TcfApi };
+
+  const item = document.querySelector<HTMLElement>('[data-consent-item]');
+  if (item) {
+    const googlefc = (consent.googlefc ??= {});
+    (googlefc.callbackQueue ??= []).push({
+      CONSENT_DATA_READY: () =>
+        consent.__tcfapi?.('getTCData', 2, (data, ok) => {
+          if (ok && data?.gdprApplies) item.hidden = false;
+        }),
+    });
+    // Read the queue again on click: Google's script may have replaced it.
+    item.querySelector('button')?.addEventListener('click', () => {
+      consent.googlefc?.callbackQueue?.push(() => consent.googlefc?.showRevocationMessage?.());
+    });
+  }
+</script>
+
 <style>
   @reference "../styles/global.css";
 
@@ -128,7 +166,7 @@ const social = [
     @apply mb-4 font-sans text-sm font-semibold text-main;
   }
   /* 44px rows: comfortable thumb targets on phones. */
-  .footer-list a {
+  .footer-list :is(a, button) {
     @apply inline-flex min-h-11 items-center text-chrome-foreground/90 underline decoration-chrome-foreground/25 underline-offset-4 transition-colors duration-150 hover:text-chrome-foreground hover:decoration-main hover:decoration-2;
   }
 </style>
