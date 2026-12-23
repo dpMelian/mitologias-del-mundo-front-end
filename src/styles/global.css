@@ -77,11 +77,12 @@
 
   /*
    * Reading measure for article text, and the wider track for site chrome and
-   * listings. The measure is 37.6 times the article text size: ~79 characters
-   * a line at any size, just inside WCAG 1.4.8's 80, so don't widen it. That's
-   * 752px (47rem) at the desktop's 20px, mirrored as MEASURE_PX in lib/images.ts.
+   * listings. The measure is 35 times the article text size: ~79 characters
+   * of Atkinson Hyperlegible Next a line at any size, just inside WCAG 1.4.8's
+   * 80, so don't widen it (re-measure if the text face changes). That's 700px
+   * (43.75rem) at the desktop's 20px, mirrored as MEASURE_PX in lib/images.ts.
    */
-  --measure: calc(var(--text-prose) * 37.6);
+  --measure: calc(var(--text-prose) * 35);
   --wide: 80rem;
 
   /* Body copy of articles: 18px on phones, 20px on desktops. */
@@ -133,12 +134,10 @@
    */
   --radius-*: initial;
 
-  /* UI: navigation, buttons, labels, captions, metadata. */
+  /* Text and UI: article text, excerpts, standfirsts, navigation, labels, captions. */
   --font-sans: 'Atkinson Hyperlegible Next Variable', ui-sans-serif, system-ui, sans-serif;
-  /* Display: page titles, section headings, card titles. */
-  --font-serif: 'Fraunces Variable', ui-serif, Georgia, serif;
-  /* Reading: article text, excerpts, standfirsts. */
-  --font-prose: 'Source Serif 4 Variable', Georgia, ui-serif, serif;
+  /* Display: page titles, h2s and h3s, card titles. */
+  --font-serif: 'Vollkorn Variable', ui-serif, Georgia, serif;
 }
 
 @theme inline {
@@ -210,8 +209,6 @@
     @apply font-serif font-heading;
     line-height: 1.15;
     text-wrap: balance;
-    /* Fraunces' optical size axis: sharp, high-contrast cuts at display sizes. */
-    font-optical-sizing: auto;
   }
 
   h1 {
@@ -376,7 +373,7 @@
    * every block lines up with the text edges instead of breaking out of them.
    */
   .wp-content {
-    @apply px-4 font-prose sm:px-6;
+    @apply px-4 sm:px-6;
     font-size: var(--text-prose);
     line-height: 1.7;
     /* Source lists cite raw URLs; let them wrap instead of scrolling the page sideways (WCAG 1.4.10). */
@@ -408,22 +405,22 @@
   }
 
   /*
-   * Section headings: h2 in the display serif, lower levels in the UI sans so
-   * the outline reads at a glance. Sizes are in rem: the prose em is larger.
+   * Section headings: h2 and h3 in the display serif, so the change of face
+   * sets them off from the sans text; h4 to h6 are rare and stay in the sans.
+   * Sizes are in rem: the prose em is larger.
    */
   .wp-content h2 {
     font-size: clamp(1.625rem, 1.4rem + 0.9vw, 2.125rem);
   }
-  .wp-content :is(h3, h4, h5, h6) {
-    @apply font-sans font-semibold;
-    letter-spacing: 0;
-    line-height: 1.3;
-  }
   .wp-content h3 {
-    font-size: clamp(1.25rem, 1.18rem + 0.3vw, 1.4rem);
+    font-size: clamp(1.375rem, 1.3rem + 0.35vw, 1.625rem);
+    line-height: 1.2;
   }
   .wp-content :is(h4, h5, h6) {
+    @apply font-sans font-semibold;
     font-size: 1.125rem;
+    letter-spacing: 0;
+    line-height: 1.3;
   }
 
   /* Links: always underlined in a distinct colour; hover thickens the underline. */
@@ -546,9 +543,9 @@
     @apply mt-3 block font-sans text-sm text-muted-foreground not-italic;
   }
 
-  /* Verse is a <pre> holding prose: keep line breaks, use the prose font, allow wrapping. */
+  /* Verse is a <pre> holding prose: keep line breaks, use the text font (not the <pre> monospace), allow wrapping. */
   .wp-content .wp-block-verse {
-    @apply border-l-[3px] border-main pl-6 font-prose italic;
+    @apply border-l-[3px] border-main pl-6 font-sans italic;
     font-size: 1.05em;
     white-space: pre-wrap;
     overflow-wrap: break-word;

@@ -46,7 +46,7 @@ const guide = [
   description="Cómo usar Mitologías del mundo en clase, y lecturas agrupadas por tema para asignar a tus alumnos."
 >
   <PageTitle title={TEACHERS.label}>
-    <p class="mt-6 font-prose text-xl leading-relaxed text-muted-foreground">
+    <p class="mt-6 text-xl leading-relaxed text-muted-foreground">
       Mitologías del mundo es gratuito y no pide registro: tus alumnos pueden leer cualquier artículo desde el móvil o desde
       el ordenador del aula. Aquí tienes cómo sacarle partido en clase y lecturas agrupadas por tema para asignar.
     </p>
@@ -61,7 +61,7 @@ const guide = [
             guide.map((item) => (
               <div class="border-b border-rule py-4 sm:grid sm:grid-cols-[12rem_minmax(0,1fr)] sm:items-baseline sm:gap-6">
                 <dt class="font-sans font-semibold">{item.term}</dt>
-                <dd class="mt-1 font-prose text-lg leading-relaxed sm:mt-0">{item.text}</dd>
+                <dd class="mt-1 text-lg leading-relaxed sm:mt-0">{item.text}</dd>
               </div>
             ))
           }
@@ -71,14 +71,14 @@ const guide = [
               <img src="/google-classroom.svg" alt="" width="20" height="20" class="mr-2 inline-block size-5 align-[-0.3em]" />
               Compartir en Google Classroom
             </dt>
-            <dd class="mt-1 font-prose text-lg leading-relaxed sm:mt-0">
+            <dd class="mt-1 text-lg leading-relaxed sm:mt-0">
               Bajo el título de cada artículo, el enlace abre Google Classroom para publicarlo en tu clase como material o
               como tarea. No hay que instalar nada.
             </dd>
           </div>
           <div class="border-b border-rule py-4 sm:grid sm:grid-cols-[12rem_minmax(0,1fr)] sm:items-baseline sm:gap-6">
             <dt class="font-sans font-semibold">Comparar mitologías</dt>
-            <dd class="mt-1 font-prose text-lg leading-relaxed sm:mt-0">
+            <dd class="mt-1 text-lg leading-relaxed sm:mt-0">
               En la portada, <a href="/#un-mismo-cielo" class="prose-link">«Un mismo cielo»</a> muestra cómo cada pueblo
               unió las mismas estrellas de Orión: un buen comienzo para una clase de mitología comparada.
             </dd>
@@ -88,7 +88,7 @@ const guide = [
 
       <section aria-labelledby="listas" class="mt-16 sm:mt-20">
         <h2 id="listas">Listas para asignar</h2>
-        <p class="mt-4 font-prose text-lg leading-relaxed">
+        <p class="mt-4 text-lg leading-relaxed">
           Artículos agrupados por tema, con el tiempo de lectura de cada uno. Varias listas mezclan mitologías, para
           comparar cómo contó cada pueblo lo mismo.
         </p>
@@ -118,8 +118,8 @@ const guide = [
               <p class="mt-2 text-sm font-semibold text-muted-foreground">
                 {count(list.items.length)} · unos {list.minutes} min de lectura
               </p>
-              <p class="mt-3 font-prose text-lg leading-relaxed">{list.text}</p>
-              <p class="mt-2 font-prose text-lg leading-relaxed text-muted-foreground">
+              <p class="mt-3 text-lg leading-relaxed">{list.text}</p>
+              <p class="mt-2 text-lg leading-relaxed text-muted-foreground">
                 <span class="font-sans text-base font-semibold text-foreground">En clase:</span> {list.activity}
               </p>
               <ol role="list" class="mt-5 border-t border-rule">

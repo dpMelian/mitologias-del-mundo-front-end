@@ -181,7 +181,7 @@ const articleCount = new Set(myths.flatMap((m) => rootCategory(m, categories)?.p
             <div class="min-w-0">
               <a href="{{ meta.url | default(url) | safeUrl }}" class="card-stretch-link font-serif text-lg leading-tight font-heading text-foreground underline decoration-transparent decoration-2 underline-offset-4 group-hover:decoration-main">{{ meta.title }}</a>
               {{#if excerpt}}
-              <p class="mt-1.5 line-clamp-2 font-prose text-base leading-snug text-muted-foreground [&_mark]:bg-main/40 [&_mark]:text-foreground">{{+ excerpt +}}</p>
+              <p class="mt-1.5 line-clamp-2 text-base leading-snug text-muted-foreground [&_mark]:bg-main/40 [&_mark]:text-foreground">{{+ excerpt +}}</p>
               {{/if}}
             </div>
           </div>

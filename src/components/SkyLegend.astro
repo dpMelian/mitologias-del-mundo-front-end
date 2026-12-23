@@ -29,7 +29,7 @@ const { id, items } = Astro.props;
   <div class="sky-lesson-head">
     <h2 id={`${id}-titulo`} class="text-chrome-foreground">Un mismo cielo</h2>
     <span class="title-rule mt-4" aria-hidden="true"></span>
-    <p class="mt-5 font-prose text-lg leading-relaxed text-chrome-foreground/80">
+    <p class="mt-5 text-lg leading-relaxed text-chrome-foreground/80">
       Orión se ve desde casi toda la Tierra, y cada pueblo unió sus estrellas a su manera. Fíjate en las tres del centro,
       el cinturón, y en cómo cambian de una figura a otra.
     </p>
@@ -74,7 +74,7 @@ const { id, items } = Astro.props;
           style={`--panel-accent: ${item.accent}`}
         >
           <h3 class="font-serif text-lg leading-snug font-heading sm:text-xl">{item.reading.title}</h3>
-          <p class="mt-1.5 font-prose text-base leading-relaxed text-chrome-foreground/80">{item.reading.text}</p>
+          <p class="mt-1.5 text-base leading-relaxed text-pretty text-chrome-foreground/80">{item.reading.text}</p>
           <a
             href={item.reading.link.href}
             class="mt-2 inline-flex min-h-11 items-center gap-1 text-[0.9375rem] text-(--panel-accent) underline decoration-(--panel-accent)/40 underline-offset-4 transition-colors duration-150 hover:decoration-(--panel-accent) lg:min-h-8"

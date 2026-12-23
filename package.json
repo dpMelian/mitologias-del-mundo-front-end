@@ -14,8 +14,7 @@
   },
   "dependencies": {
     "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.0",
-    "@fontsource-variable/fraunces": "^5.2.9",
-    "@fontsource-variable/source-serif-4": "^5.3.1",
+    "@fontsource-variable/vollkorn": "^5.3.1",
     "@pagefind/component-ui": "^1.6.0",
     "@tailwindcss/vite": "^4.3.5",
     "animejs": "^4.5.0",

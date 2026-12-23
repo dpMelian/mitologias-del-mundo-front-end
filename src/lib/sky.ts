@@ -1,7 +1,7 @@
 /**
  * The home page sky, "Un mismo cielo": the real stars around Orion, and the
  * figures different peoples drew with the same stars. The Greeks saw a hunter,
- * the Egyptians Osiris, the Swedes Frigg's distaff, the Japanese a drum, and
+ * the Egyptians Osiris, the Swedes Frigg's distaff, parts of Japan a drum, and
  * this site draws its phoenix there (Meissa is the head, the belt and the
  * sword the body and tail, the club and the shield the raised wings).
  *
@@ -15,7 +15,8 @@
  * an entry to READINGS with its hub URL, and it appears in menu order. Readings
  * of these stars exist for most cultures: the Maya three hearthstones (Alnitak,
  * Saiph, Rigel), the Inca storehouse in the Pleiades, Chinese Shen, the Maori
- * Tautoru... Keep each one to what sources support.
+ * Tautoru... Keep each one to what sources support, and cite them above its
+ * entry.
  */
 import { PHOENIX_LANDMARKS, PHOENIX_PATHS } from '@/lib/phoenix';
 
@@ -64,27 +65,45 @@ export const READINGS: Reading[] = [
       [1948, 1903, 1852],
     ],
   },
+  // Pseudo-Eratosthenes, Catasterismi 32 (after Hesiod): Orion boasts he will
+  // kill every beast on earth, Gaia sends up a scorpion, and Zeus sets both in
+  // the sky. Hyginus, De astronomia 2.26: "when Scorpion rises, Orion sets";
+  // Aratus, Phaenomena 634-646, has Orion flee west as the Scorpion rises (there
+  // Artemis sends it). Also Ovid, Fasti 5.493-544. Apollodorus, Bibliotheca
+  // 1.4.3, calls him a giant born of Gaia. The site's /artemisa/ tells the same
+  // version, with Gaia's scorpion.
+  // The ancient texts draw no lines (Ptolemy's Almagest only places the stars
+  // on the body), so the figure follows the IAU's Orion chart, drawn by
+  // Sky & Telescope (Roger Sinnott and Rick Fienberg), CC BY 3.0: Wikimedia
+  // Commons, File:Orion_IAU.svg. One change: there the arm stops between ξ and
+  // ν, and chains only join stars, so here it ends at ξ.
   {
     hub: '/mitologia-griega/',
     title: 'Orión, el cazador',
     text: 'Orión, el gigante cazador, presumió de poder matar a cualquier criatura de la Tierra, y Gea envió un escorpión que acabó con él. En el cielo, Orión se oculta cada vez que sale el Escorpión.',
     link: { href: '/artemisa/#orion', label: 'Leer el mito de Orión' },
     chains: [
-      [2061, 1879, 1790],
-      [2061, 1948, 1903, 1852, 1790],
-      [1948, 2004],
-      [1852, 1713],
-      // The raised club.
-      [2061, 2124, 2199, 2135, 2047, 2159, 2199],
-      // The shield, a lion's skin in some tellings.
+      // The shoulders, and the head at Meissa.
+      [2061, 1790, 1879, 2061],
+      // Betelgeuse down to Saiph; the belt up to Bellatrix; Mintaka, η, Rigel.
+      [2061, 1948, 2004],
+      [1948, 1903, 1852, 1790],
+      [1852, 1788, 1713],
+      // The raised club: the arm through μ, then ξ, χ2, χ1 and ν.
+      [2061, 2124, 2199, 2135, 2047, 2159],
+      // The shield, a lion's skin in some tellings: 11 Orionis, ο2, then π1 to π6.
       [1790, 1543],
-      [1580, 1569, 1570, 1544, 1543, 1552, 1567, 1601],
+      [1638, 1580, 1570, 1544, 1543, 1552, 1567, 1601],
     ],
     labels: [
       [2061, 'Betelgeuse', 'left'],
       [1713, 'Rigel', 'right'],
     ],
   },
+  // Jacob Grimm, Teutonic Mythology (trans. Stallybrass), ch. 22, p. 726: the
+  // belt is "Friggjarrockr, Friggerok" in Scandinavia, later Mary's distaff
+  // (Mariarok). Sweden in particular: Ebbe Schön, Asa-Tors hammare (2004), as
+  // cited by Wikipedia's "Frigg", which also gives Frejerock, Freyja's distaff.
   {
     hub: '/mitologia-nordica/',
     title: 'La rueca de Frigg',
@@ -97,6 +116,13 @@ export const READINGS: Reading[] = [
       [1852, 'Mintaka', 'above'],
     ],
   },
+  // Pyramid Texts, Utterance 442 (§819-820): "Osiris has come as Orion" (Sah);
+  // Utterance 366 (§632): Isis "ready as Sothis" (Sopdet). Sirius is lost in
+  // the sun's glare for about seventy days, and its first dawn rising heralded
+  // the Nile flood and the new year.
+  // The figure is ours: these texts make Sah Orion but don't say which stars
+  // form his body. The head at Meissa and the arms at μ and π3 are our drawing,
+  // like the Japanese drum below.
   {
     hub: '/mitologia-egipcia/',
     title: 'Sah y Sopdet',
@@ -118,11 +144,24 @@ export const READINGS: Reading[] = [
       [2491, 'Sopdet (Sirio)', 'below'],
     ],
   },
+  // Japanese star names are local. 鼓星 was recorded in Ayabe (Kyoto) and in
+  // Kōfu and Enzan (Yamanashi), "the shape likened to a tsuzumi": Kitao Kōichi,
+  // Nihon no hoshina jiten (Hara Shobō, 2018), pp. 99-150. Sources don't say
+  // which stars make the drum; the hourglass of the four bright stars waisted
+  // at the belt is ours (Kitao records クビレボシ, "the waisted star", in Shizuoka,
+  // with exactly those stars).
+  // Betelgeuse 平家星 and Rigel 源氏星, after the Taira's red banner and the
+  // Minamoto's white, is the standard assignment (Nojiri Hōei, Nihon seimei
+  // jiten, 1973, pp. 154-155; the Daijisen; Britannica Japan). The names come
+  // from Ibi District, Gifu, reported to Nojiri c. 1950 by 香田寿男 (Kōda), and
+  // there they were the other way round: Kitao, "Genji-boshi to Heike-boshi",
+  // Tenkai, Nov. 2005, p. 648, and Tenmon minzokugaku josetsu (2006), p. 39.
   {
     hub: '/mitologia-japonesa/',
     title: 'Tsuzumi-boshi, la estrella tambor',
-    text: 'En Japón, Orión es un tsuzumi, un tambor de cintura estrecha. En Gifu, la rojiza Betelgeuse era Heike-boshi y la blanca Rigel, Genji-boshi: los colores de los dos clanes de la guerra Genpei.',
+    text: 'En partes de Japón, Orión era un tsuzumi, un tambor de cintura estrecha. Hoy Betelgeuse y Rigel son Heike-boshi y Genji-boshi, por las banderas roja y blanca de la guerra Genpei, aunque en Gifu, donde se recogieron los nombres, eran al revés.',
     link: { href: '/mitologia-japonesa/', label: 'Explorar la mitología japonesa' },
+    // The drum: the four bright stars, waisted at the belt.
     chains: [
       [2061, 1790],
       [2061, 1948, 1903, 1852, 1790],
