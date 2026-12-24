@@ -1,0 +1,149 @@
+---
+/**
+ * "Un mismo cielo", the short comparative lesson on the home page (Sky.astro
+ * places it after the mythology grid): a heading, one tab per reading and the
+ * caption of each, as an ARIA tab list, around the star chart (the default
+ * slot). The tabs switch the chart's figure; the script in Sky.astro handles
+ * them. Without JS the tabs are hidden and only the first caption (the
+ * phoenix) shows, matching the drawn figure.
+ *
+ * The tabs are drawn like the legend of a star atlas: each label has its key,
+ * two stars joined in the figure's colour, and the chosen one has a fine gold
+ * underline.
+ *
+ * Below lg it is one column: heading, chart, tabs, caption. From lg the chart
+ * is on the left and the rest on the right, centred against it.
+ */
+import type { Reading } from '@/lib/sky';
+
+interface Props {
+  /** Prefix for ids, unique per instance. */
+  id: string;
+  items: { reading: Reading; label: string; accent: string }[];
+}
+
+const { id, items } = Astro.props;
+---
+
+<div class="sky-lesson">
+  <div class="sky-lesson-head">
+    <h2 id={`${id}-titulo`} class="text-chrome-foreground">Un mismo cielo</h2>
+    <span class="title-rule mt-4" aria-hidden="true"></span>
+    <p class="mt-5 text-lg leading-relaxed text-chrome-foreground/80">
+      Orión se ve desde casi toda la Tierra, y cada pueblo unió sus estrellas a su manera. Fíjate en las tres del centro,
+      el cinturón, y en cómo cambian de una figura a otra.
+    </p>
+  </div>
+  <div class="sky-lesson-plate">
+    <slot />
+  </div>
+  <div role="tablist" aria-label="Ver el cielo como" class="sky-tabs flex flex-wrap gap-x-5">
+    {
+      items.map((item, i) => (
+        <button
+          type="button"
+          role="tab"
+          id={`${id}-tab-${i}`}
+          aria-controls={`${id}-panel-${i}`}
+          aria-selected={i === 0 ? 'true' : 'false'}
+          tabindex={i === 0 ? 0 : -1}
+          class="sky-tab group inline-flex min-h-11 items-center gap-2 text-[0.9375rem] text-chrome-foreground/75 transition-colors duration-150 ease-(--ease) hover:text-chrome-foreground aria-selected:text-chrome-foreground lg:min-h-9"
+          style={`--tab-accent: ${item.accent}`}
+        >
+          {/* The key: two stars joined by a line in the figure's colour, as the chart draws it. */}
+          <svg class="h-2 w-5 shrink-0 overflow-visible" viewBox="0 0 20 8" aria-hidden="true" focusable="false">
+            <path d="M3 4H17" stroke="var(--tab-accent)" stroke-width="1.5" />
+            <path d="M3 4h0M17 4h0" stroke="currentColor" stroke-width="4" stroke-linecap="round" />
+          </svg>
+          <span class="underline decoration-transparent decoration-1 underline-offset-[7px] transition-colors duration-150 ease-(--ease) group-hover:decoration-chrome-foreground/40 group-aria-selected:decoration-main">
+            {item.label}
+          </span>
+        </button>
+      ))
+    }
+  </div>
+  <div class="sky-panels grid">
+    {
+      items.map((item, i) => (
+        <div
+          role="tabpanel"
+          id={`${id}-panel-${i}`}
+          aria-labelledby={`${id}-tab-${i}`}
+          data-off={i !== 0 ? '' : undefined}
+          class="sky-panel col-start-1 row-start-1"
+          style={`--panel-accent: ${item.accent}`}
+        >
+          <h3 class="font-serif text-lg leading-snug font-heading sm:text-xl">{item.reading.title}</h3>
+          <p class="mt-1.5 text-base leading-relaxed text-pretty text-chrome-foreground/80">{item.reading.text}</p>
+          <a
+            href={item.reading.link.href}
+            class="mt-2 inline-flex min-h-11 items-center gap-1 text-[0.9375rem] text-(--panel-accent) underline decoration-(--panel-accent)/40 underline-offset-4 transition-colors duration-150 hover:decoration-(--panel-accent) lg:min-h-8"
+          >
+            {item.reading.link.label}
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  .sky-tabs {
+    margin-top: 1.5rem;
+  }
+  .sky-panels {
+    margin-top: 1rem;
+  }
+
+  /*
+   * From lg: the chart on the left, the heading, tabs and caption on the
+   * right, centred against it. The gap leaves room for the chart's field to
+   * fade out before the text, so no star sits beside a word.
+   */
+  @media (width >= 64rem) {
+    .sky-lesson {
+      display: grid;
+      grid-template-columns: 30rem minmax(0, 30rem);
+      grid-template-rows: 1fr auto auto auto 1fr;
+      grid-template-areas:
+        'plate .'
+        'plate head'
+        'plate tabs'
+        'plate panels'
+        'plate .';
+      column-gap: 7rem;
+      justify-content: center;
+    }
+    .sky-lesson-head {
+      grid-area: head;
+    }
+    .sky-lesson-plate {
+      grid-area: plate;
+    }
+    .sky-tabs {
+      grid-area: tabs;
+      margin-top: 1.75rem;
+    }
+    .sky-panels {
+      grid-area: panels;
+    }
+  }
+
+  /*
+   * Captions of the other readings are data-off. Without JS they are not
+   * shown at all. With JS they share one grid cell and keep their place,
+   * invisible (and so out of the accessibility tree, as a hidden tab panel
+   * should be): the block is as tall as the longest caption, so the page
+   * doesn't jump as the tabs change. html.js is set before the first paint.
+   * Not the hidden attribute: Tailwind's [hidden] rule is !important in a
+   * layer, which no unlayered rule can override.
+   */
+  .sky-panel[data-off] {
+    display: none;
+  }
+  :global(html.js) .sky-panel[data-off] {
+    display: block;
+    visibility: hidden;
+  }
+</style>

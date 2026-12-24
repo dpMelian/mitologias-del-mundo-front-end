@@ -1,0 +1,49 @@
+---
+import type { Crumb } from '@/types/wp';
+import Breadcrumbs from './Breadcrumbs.astro';
+import ClassroomShare from './ClassroomShare.astro';
+import ReadingTime from './ReadingTime.astro';
+
+interface Props {
+  /** HTML-encoded title as WordPress returns it. */
+  title: string;
+  crumbs?: Crumb[];
+  /**
+   * Width of the title block. `measure` centres it over article text; `wide`
+   * aligns it with listings (archives); `none` leaves it to the parent (the
+   * article grid, which already sets the column).
+   */
+  width?: 'measure' | 'wide' | 'none';
+  /** Shown beside the title rule; set for myths and blog posts only (see lib/reading.ts). */
+  readingMinutes?: number;
+  /** The article's path, for the Google Classroom share link at the end of the rule's row. */
+  share?: string;
+}
+
+const { title, crumbs = [], width = 'measure', readingMinutes, share } = Astro.props;
+---
+
+<header
+  class:list={[
+    'pt-8 pb-8 sm:pt-12 sm:pb-10',
+    { 'px-4 sm:px-6': width !== 'none' },
+  ]}
+>
+  <div class:list={['mx-auto', { 'max-w-measure': width === 'measure', 'max-w-wide': width === 'wide' }]}>
+    <Breadcrumbs crumbs={crumbs} />
+    {/* Search reads the title as metadata; skipping it in the text keeps it out of result excerpts. */}
+    <h1 set:html={title} data-pagefind-meta="title" data-pagefind-ignore />
+    {/*
+      The `meta` slot (a post's date and author) sits on the rule, before the
+      reading time; the share link closes the row, at its right end from sm.
+      The row wraps on phones.
+    */}
+    <div class="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <span class="title-rule" aria-hidden="true"></span>
+      <slot name="meta" />
+      {readingMinutes && <ReadingTime minutes={readingMinutes} class="text-sm font-semibold text-muted-foreground" />}
+      {share && <ClassroomShare path={share} class="sm:ml-auto" />}
+    </div>
+    <slot />
+  </div>
+</header>

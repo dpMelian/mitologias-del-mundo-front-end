@@ -1,0 +1,27 @@
+// Cloudflare Workers, serving dist/ as static assets (no Worker script). CI
+// deploys it (.github/workflows/build.yml): `master` with `wrangler deploy`,
+// every other branch with `wrangler preview`.
+//
+// Until cutover nothing here is the live site: master's workers.dev URL is the
+// staging site, and each branch gets a preview URL beside it. public/_headers
+// keeps every workers.dev URL out of search engines.
+//
+// At cutover, add the domain (its DNS must be on Cloudflare), and see the
+// workflow for the AdSense switch:
+//   "routes": [{ "pattern": "mitologiasdelmundo.com", "custom_domain": true }]
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "mitologias-del-mundo",
+  "compatibility_date": "2026-12-17",
+  "assets": {
+    "directory": "./dist",
+    // The default, stated because URLs must match WordPress: /zeus/ is served
+    // from zeus/index.html, and /zeus redirects to it.
+    "html_handling": "auto-trailing-slash"
+  },
+  // <name>.<subdomain>.workers.dev, the staging URL until cutover.
+  "workers_dev": true,
+  // Branch previews (`wrangler preview`), at <branch>-<name>.<subdomain>.workers.dev.
+  "preview_urls": true,
+  "previews": {}
+}

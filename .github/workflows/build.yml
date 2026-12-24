@@ -1,0 +1,124 @@
+# Builds the site from WordPress, checks the result (scripts/check-build.mjs)
+# and deploys it to Cloudflare (wrangler.jsonc). A failed check never deploys.
+#
+# Where a push goes:
+# - master: `wrangler deploy`, at https://mitologias-del-mundo.<subdomain>.workers.dev.
+#   Until cutover this is the staging site, kept in step with WordPress by the
+#   nightly and repository_dispatch runs.
+# - any other branch: a preview, `wrangler preview`, at
+#   https://<branch>-mitologias-del-mundo.<subdomain>.workers.dev.
+# Pull requests only build: their branch's push already deployed a preview.
+# Dependabot's runs don't deploy (they can't read these secrets).
+#
+# Secrets (Settings → Secrets and variables → Actions):
+# - WP_DOMAIN, WP_USER and WP_APP_PASSWORD, as in .env (build job only).
+# - CLOUDFLARE_API_TOKEN, from the "Edit Cloudflare Workers" template (deploy
+#   job only).
+# And one variable, CLOUDFLARE_ACCOUNT_ID. Until it is set, nothing deploys.
+#
+# At cutover, when master becomes the live site:
+# - set DEPLOY_ENV below to
+#   ${{ github.ref == 'refs/heads/master' && 'production' || 'staging' }}
+#   so the live site, and only it, loads AdSense (check-build enforces both);
+# - add the custom domain in wrangler.jsonc.
+#
+# The schedule and repository_dispatch triggers only run from the default
+# branch. GitHub also disables scheduled workflows after 60 days without a
+# commit; the monthly Dependabot merges keep the repository active.
+
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  # Nightly, so a WordPress or plugin change that breaks the build shows up
+  # the next morning instead of at the next publish.
+  schedule:
+    - cron: '17 4 * * *'
+  # Sent by WordPress when content is published (to be set up at cutover).
+  repository_dispatch:
+    types: [wordpress-content]
+
+permissions:
+  contents: read
+
+# A newer run for the same branch makes an older one pointless.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      WP_DOMAIN: ${{ secrets.WP_DOMAIN }}
+      WP_USER: ${{ secrets.WP_USER }}
+      WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+      # Read by the build (lib/ads.ts) and the check. Nothing is the live site
+      # before cutover, so no build loads AdSense.
+      DEPLOY_ENV: staging
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run build
+
+      - run: npm run check
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          retention-days: 1
+          if-no-files-found: error
+
+  deploy:
+    needs: build
+    if: >-
+      vars.CLOUDFLARE_ACCOUNT_ID != '' &&
+      github.event_name != 'pull_request' &&
+      github.actor != 'dependabot[bot]' &&
+      startsWith(github.ref, 'refs/heads/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      # For wrangler.jsonc and the locked Wrangler version.
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+
+      - name: Deploy master
+        if: github.ref == 'refs/heads/master'
+        run: npx wrangler deploy --message "$GITHUB_EVENT_NAME $GITHUB_SHA"
+
+      # A preview name becomes part of a hostname: lowercase letters, digits
+      # and hyphens, short enough that "<name>-mitologias-del-mundo" fits a
+      # DNS label (63 characters).
+      - name: Deploy a branch preview
+        if: github.ref != 'refs/heads/master'
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          name=$(printf '%s' "$BRANCH" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '-' | cut -c1-40 | sed 's/^-*//; s/-*$//')
+          npx wrangler preview --name "$name" --message "$GITHUB_EVENT_NAME $GITHUB_SHA"

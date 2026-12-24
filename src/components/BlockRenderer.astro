@@ -1,22 +1,96 @@
 ---
-import { Separator } from './ui/separator';
-import { Button } from './ui/button';
+import { prepareContent } from '@/lib/content';
+import { wpautop } from '@/lib/wpautop';
+import type { WPBlock } from '@/types/wp';
+import AdSlot from './AdSlot.astro';
+import GalleryGrid from './GalleryGrid.astro';
 
-const { blocks } = Astro.props;
+interface Props {
+  blocks: WPBlock[];
+  /** Indexes of the blocks to put an in-article ad before (`adBreaks()` in lib/ads.ts). */
+  adBreaks?: Set<number>;
+}
+
+const { blocks, adBreaks } = Astro.props;
+
+/** Blocks with no renderer yet. Logged once per name so missing support is visible in dev. */
+const warned = new Set<string>();
+function unsupported(block: WPBlock) {
+  if (import.meta.env.DEV && !warned.has(block.name)) {
+    warned.add(block.name);
+    console.warn(`[BlockRenderer] No renderer for "${block.name}"; it is skipped.`);
+  }
+  return null;
+}
+
+/**
+ * Block HTML is injected without a wrapper element so sibling relationships
+ * match the live site, e.g. the `core/html` collapsible on /maat/, whose script
+ * toggles the button's `nextElementSibling`.
+ */
+const html = (content: string | null | undefined) => prepareContent(content);
 ---
 
-{blocks.map(block => {
-  switch (block.name) {
-    case 'core/button':
-      return <Button />;
-    case 'core/separator':
-      return <Separator />
-    case 'core/paragraph':
-    case 'core/list':
-    case 'core/heading':
-    case 'core/image':
-      return <div set:html={block.originalContent} />;
-    default:
-      return null;
+<script>
+  // The /maat/ collapsible (core/html) toggles its list with an inline script
+  // that never reports state. Expose it to assistive tech; this listener runs
+  // after the inline one, so it reads the updated display.
+  document.querySelectorAll<HTMLButtonElement>('.wp-content .collapsible').forEach((button, i) => {
+    const panel = button.nextElementSibling;
+    if (!panel) return;
+    panel.id ||= `collapsible-${i + 1}`;
+    button.setAttribute('aria-controls', panel.id);
+    button.setAttribute('aria-expanded', 'false');
+    button.addEventListener('click', () => {
+      button.setAttribute('aria-expanded', String(getComputedStyle(panel).display !== 'none'));
+    });
+  });
+</script>
+
+<div class="wp-content">
+  {
+    blocks.map((block, i) => [
+      // Ads go only before h2 blocks (see adBreaks), so they never split a
+      // block's markup from a sibling it depends on.
+      adBreaks?.has(i) && <AdSlot placement="in-article" />,
+      (() => {
+        switch (block.name) {
+          // Static blocks: the saved markup is the final markup.
+          case 'core/paragraph':
+          case 'core/heading':
+          case 'core/image':
+          case 'core/quote':
+          case 'core/verse':
+          case 'core/table':
+          case 'core/spacer':
+          case 'core/separator':
+          // Custom HTML: tables of contents, the /maat/ collapsible and its script,
+          // and hand-written JSON-LD. Passed through as-is.
+          case 'core/html':
+            return <Fragment set:html={html(block.originalContent)} />;
+
+          // Blocks whose final markup comes from PHP rendering.
+          case 'core/list':
+          case 'complianz/document':
+            return <Fragment set:html={html(block.dynamicContent)} />;
+
+          case 'core/gallery':
+            return <Fragment set:html={html(block.dynamicContent ?? block.originalContent)} />;
+
+          // Classic-editor content has no <p> tags.
+          case 'core/freeform':
+            return <Fragment set:html={html(wpautop(block.originalContent))} />;
+
+          case 'fooplugins/foogallery':
+            return <GalleryGrid items={block.gallery ?? []} />;
+
+          // The only shortcode is the Contact Form 7 form on /contacto/, which
+          // needs its own front-end implementation.
+          case 'core/shortcode':
+          default:
+            return unsupported(block);
+        }
+      })(),
+    ])
   }
-})}
+</div>

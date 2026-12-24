@@ -1,0 +1,157 @@
+---
+import PageTitle from '@/components/PageTitle.astro';
+import ReadingTime from '@/components/ReadingTime.astro';
+import Layout from '@/layouts/Layout.astro';
+import { resolveLists, TEACHERS } from '@/lib/docentes';
+import { mythologies } from '@/lib/menu';
+import { getAllCategories, getAllEntries, getPrimaryMenu } from '@/lib/wp';
+
+/**
+ * For teachers: how to use the site in class, then reading lists to assign
+ * (lib/docentes.ts). A new URL; the live site has no such page. It is a page
+ * about the site, so it is not in the search index and has no share link.
+ */
+const [entries, categories, menu] = await Promise.all([getAllEntries(), getAllCategories(), getPrimaryMenu()]);
+const lists = resolveLists(entries, mythologies(menu), categories);
+
+const count = (n: number) => (n === 1 ? '1 artículo' : `${n} artículos`);
+
+/** How to use the site, as a reference book's glossary: a term, then a sentence or two. */
+const guide = [
+  {
+    term: 'Buscar',
+    text: 'El botón Buscar, arriba a la derecha (o Ctrl K, ⌘ K en Mac), encuentra dioses, mitos y criaturas por su nombre, aunque se escriba sin tildes.',
+  },
+  {
+    term: 'Explorar una mitología',
+    text: 'Cada mitología tiene su página, con secciones como mitos, deidades y criaturas. Están en el menú Mitologías y en la portada.',
+  },
+  {
+    term: 'Planificar la lectura',
+    text: 'Los mitos indican junto al título cuánto se tarda en leerlos. En las listas de abajo, cada artículo lleva su tiempo.',
+  },
+  {
+    term: 'Ir a un apartado',
+    text: 'Los artículos largos tienen un índice, «En esta página», para saltar a cada apartado.',
+  },
+  {
+    term: 'Citar las fuentes',
+    text: 'Muchos artículos terminan con sus fuentes: un buen ejemplo para enseñar a citar.',
+  },
+];
+---
+
+<Layout
+  title={`${TEACHERS.label} - Mitologías del mundo`}
+  description="Cómo usar Mitologías del mundo en clase, y lecturas agrupadas por tema para asignar a tus alumnos."
+>
+  <PageTitle title={TEACHERS.label}>
+    <p class="mt-6 text-xl leading-relaxed text-muted-foreground">
+      Mitologías del mundo es gratuito y no pide registro: tus alumnos pueden leer cualquier artículo desde el móvil o desde
+      el ordenador del aula. Aquí tienes cómo sacarle partido en clase y lecturas agrupadas por tema para asignar.
+    </p>
+  </PageTitle>
+
+  <div class="px-4 sm:px-6">
+    <div class="mx-auto max-w-measure">
+      <section aria-labelledby="como-usar">
+        <h2 id="como-usar">Cómo usar el sitio en clase</h2>
+        <dl class="mt-6 border-t border-rule">
+          {
+            guide.map((item) => (
+              <div class="border-b border-rule py-4 sm:grid sm:grid-cols-[12rem_minmax(0,1fr)] sm:items-baseline sm:gap-6">
+                <dt class="font-sans font-semibold">{item.term}</dt>
+                <dd class="mt-1 text-lg leading-relaxed sm:mt-0">{item.text}</dd>
+              </div>
+            ))
+          }
+          <div class="border-b border-rule py-4 sm:grid sm:grid-cols-[12rem_minmax(0,1fr)] sm:items-baseline sm:gap-6">
+            {/* The icon is inline, so the term's baseline stays the text's. */}
+            <dt class="font-sans font-semibold">
+              <img src="/google-classroom.svg" alt="" width="20" height="20" class="mr-2 inline-block size-5 align-[-0.3em]" />
+              Compartir en Google Classroom
+            </dt>
+            <dd class="mt-1 text-lg leading-relaxed sm:mt-0">
+              Bajo el título de cada artículo, el enlace abre Google Classroom para publicarlo en tu clase como material o
+              como tarea. No hay que instalar nada.
+            </dd>
+          </div>
+          <div class="border-b border-rule py-4 sm:grid sm:grid-cols-[12rem_minmax(0,1fr)] sm:items-baseline sm:gap-6">
+            <dt class="font-sans font-semibold">Comparar mitologías</dt>
+            <dd class="mt-1 text-lg leading-relaxed sm:mt-0">
+              En la portada, <a href="/#un-mismo-cielo" class="prose-link">«Un mismo cielo»</a> muestra cómo cada pueblo
+              unió las mismas estrellas de Orión: un buen comienzo para una clase de mitología comparada.
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <section aria-labelledby="listas" class="mt-16 sm:mt-20">
+        <h2 id="listas">Listas para asignar</h2>
+        <p class="mt-4 text-lg leading-relaxed">
+          Artículos agrupados por tema, con el tiempo de lectura de cada uno. Varias listas mezclan mitologías, para
+          comparar cómo contó cada pueblo lo mismo.
+        </p>
+
+        {/* An index, so phones can jump straight to a list. */}
+        <nav aria-label="Listas" class="mt-6">
+          <ul role="list" class="grid gap-x-6 sm:grid-cols-2">
+            {
+              lists.map((list) => (
+                <li>
+                  <a href={`#${list.id}`} class="group inline-flex min-h-11 items-center gap-2 font-sans text-foreground">
+                    <span class="font-semibold underline decoration-rule underline-offset-4 transition-colors duration-150 group-hover:decoration-main group-hover:decoration-2">
+                      {list.title}
+                    </span>
+                    <span class="text-sm text-muted-foreground">{count(list.items.length)}</span>
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+
+        {
+          lists.map((list) => (
+            <section id={list.id} aria-labelledby={`${list.id}-titulo`} class="mt-14">
+              <h3 id={`${list.id}-titulo`}>{list.title}</h3>
+              <p class="mt-2 text-sm font-semibold text-muted-foreground">
+                {count(list.items.length)} · unos {list.minutes} min de lectura
+              </p>
+              <p class="mt-3 text-lg leading-relaxed">{list.text}</p>
+              <p class="mt-2 text-lg leading-relaxed text-muted-foreground">
+                <span class="font-sans text-base font-semibold text-foreground">En clase:</span> {list.activity}
+              </p>
+              <ol role="list" class="mt-5 border-t border-rule">
+                {list.items.map((item, i) => (
+                  <li class="card-stretch group relative flex items-baseline gap-4 border-b border-rule py-3">
+                    <span class="w-6 shrink-0 text-right font-serif text-lg text-muted-foreground tabular-nums" aria-hidden="true">
+                      {i + 1}
+                    </span>
+                    <span class="min-w-0 flex-1">
+                      <a
+                        href={item.href}
+                        class="card-stretch-link font-serif text-lg leading-snug font-heading text-foreground underline decoration-transparent decoration-2 underline-offset-4 transition-colors duration-150 group-hover:decoration-main"
+                        set:html={item.title}
+                      />
+                      {list.mixed && item.mythology && <span class="block text-sm text-muted-foreground">{item.mythology}</span>}
+                    </span>
+                    <ReadingTime minutes={item.minutes} class="shrink-0 text-sm font-semibold text-muted-foreground" />
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ))
+        }
+      </section>
+    </div>
+  </div>
+</Layout>
+
+<style>
+  @reference "../styles/global.css";
+
+  .prose-link {
+    @apply text-link underline underline-offset-4 hover:decoration-2;
+  }
+</style>

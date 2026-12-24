@@ -1,0 +1,73 @@
+---
+import { coverScale, MEASURE_PX } from '@/lib/images';
+import { getReadingTimes } from '@/lib/reading';
+import type { GalleryItem } from '@/types/wp';
+import ReadingTime from './ReadingTime.astro';
+
+interface Props {
+  items: GalleryItem[];
+}
+
+const { items } = Astro.props;
+const readingTimes = await getReadingTimes();
+
+/** Widest a tile gets: a third of the measure, less the two 16px gaps (240px). */
+const MAX_TILE_PX = Math.ceil((MEASURE_PX - 2 * 16) / 3);
+
+/**
+ * Square images: three tiles across the measure, two on phones. Each tile is a
+ * plate (a hairline frame a few px outside the image), and wide sources are
+ * drawn wider than the image box.
+ */
+const tileSizes = (image: { width: number | null; height: number | null }) => {
+  const scale = coverScale(image, 1);
+  return `(min-width: 640px) ${Math.ceil(MAX_TILE_PX * scale)}px, calc((50vw - 22px) * ${scale.toFixed(2)})`;
+};
+---
+
+{/*
+  Images are decorative: the label below names the link, and repeating it as alt text reads twice.
+  Tiles only name other pages, so search ignores them (they'd make every hub match its children).
+*/}
+{
+  items.length > 0 && (
+    <ul class="gallery-grid grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4" role="list" data-pagefind-ignore>
+      {items.map((item) => (
+        <li>
+          <a
+            href={item.href}
+            class="gallery-card press group flex h-full flex-col p-1.5 text-foreground no-underline hover:border-border sm:p-2"
+          >
+            {item.image ? (
+              <img
+                src={item.image.src}
+                srcset={item.image.srcSet ?? undefined}
+                sizes={tileSizes(item.image)}
+                width={item.image.width ?? undefined}
+                height={item.image.height ?? undefined}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                class="aspect-square w-full object-cover"
+              />
+            ) : (
+              <div class="grid aspect-square w-full place-items-center bg-main/25 text-foreground/40" aria-hidden="true">
+                <span class="phoenix-mark w-1/2" />
+              </div>
+            )}
+            <span class="flex flex-1 flex-col items-start gap-1.5 px-1.5 pt-2.5 pb-1.5 sm:px-2 sm:pb-2">
+              <span
+                class="font-serif text-base leading-tight font-heading underline decoration-transparent decoration-2 underline-offset-4 transition-colors duration-150 group-hover:decoration-main sm:text-lg"
+                set:html={item.label}
+              />
+              {/* Decorative here: the whole tile is the link, whose name should stay the title. */}
+              {readingTimes.has(item.href) && (
+                <ReadingTime minutes={readingTimes.get(item.href)!} decorative class="mt-auto text-sm text-muted-foreground" />
+              )}
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  )
+}

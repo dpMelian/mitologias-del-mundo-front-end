@@ -1,0 +1,69 @@
+---
+import type { GetStaticPaths } from 'astro';
+import PageCardList from '@/components/PageCardList.astro';
+import PageTitle from '@/components/PageTitle.astro';
+import Layout from '@/layouts/Layout.astro';
+import { archivedCategories, categoryCrumbs, pageCards } from '@/lib/archive';
+import { getAllCategories, getAllEntries } from '@/lib/wp';
+import type { WPCategory } from '@/types/wp';
+
+/**
+ * Category archives at their WordPress URLs, e.g.
+ * /category/mitologia-griega/deidades-griegas/titanes/. They are in the live
+ * category sitemap, so the paths must match exactly.
+ *
+ * WordPress paginates these at 10 per page (/category/x/page/2/); here every
+ * page is listed at once, so those URLs need a 301 to the archive root when
+ * the site is deployed.
+ */
+export const getStaticPaths = (async () => {
+  const categories = await getAllCategories();
+
+  return archivedCategories(categories).map((category) => ({
+    params: { path: category.uri.replace(/^\/category\//, '').replace(/\/$/, '') },
+    props: { category },
+  }));
+}) satisfies GetStaticPaths;
+
+const { category } = Astro.props as { category: WPCategory };
+// Entries, not just pages: "Sin categoría" holds the blog posts.
+const [categories, entries] = await Promise.all([getAllCategories(), getAllEntries()]);
+
+const crumbs = categoryCrumbs(category, categories).slice(0, -1);
+const children = archivedCategories(categories).filter((c) => c.parentId === category.id);
+const cards = pageCards(category.pageUris, entries);
+---
+
+<Layout title={`${category.name} - Mitologías del mundo`} description={category.description ?? undefined}>
+  <PageTitle title={category.name} crumbs={crumbs} width="wide">
+    {category.description && <p class="mt-6 max-w-measure text-xl text-muted-foreground">{category.description}</p>}
+    <p class="mt-5 text-base text-muted-foreground">
+      {cards.length === 1 ? '1 artículo' : `${cards.length} artículos`}
+    </p>
+
+    {
+      children.length > 0 && (
+        <nav aria-label="Subcategorías" class="mt-6">
+          <ul role="list" class="flex flex-wrap gap-3">
+            {children.map((child) => (
+              <li>
+                <a
+                  href={child.uri}
+                  class="press inline-flex items-center gap-2 bg-secondary-background px-4 py-2 font-semibold text-foreground no-underline hover:border-border"
+                >
+                  {child.name}
+                  <span class="text-sm font-normal text-muted-foreground tabular-nums">
+                    {child.pageUris.length}
+                    <span class="sr-only">{child.pageUris.length === 1 ? 'artículo' : 'artículos'}</span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )
+    }
+  </PageTitle>
+
+  <PageCardList cards={cards} />
+</Layout>

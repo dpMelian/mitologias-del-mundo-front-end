@@ -1,0 +1,375 @@
+---
+/**
+ * "Un mismo cielo": the real stars around Orion, and the figure each
+ * mythology drew with them (lib/sky.ts). Two placements:
+ * - `hero`: from lg up, the home hero's illustration, filling its right
+ *   column: the site's own reading, the phoenix over Orion, with a one-line
+ *   caption under the text that leads to the lesson. Its root is display:
+ *   contents, so plate and caption join the hero's grid. Below lg it is not
+ *   shown: the hero stays plain navy, so phones see the first row of
+ *   mythologies on their first screen.
+ * - `section`: the lesson, a navy band after the mythology grid at every
+ *   width (SkyLegend: heading, tabs, captions). A tab list picks the reading;
+ *   the chart then redraws it: the camera moves, the old figure's lines
+ *   withdraw and the new ones draw in its mythology's colour (scripts/sky.ts,
+ *   with Anime.js). The chart's field fades out at its edges, so no star sits
+ *   on the text.
+ *
+ * Mythologies come from the menu, in menu order; those with a reading in
+ * READINGS get a tab, so any number of mythologies works.
+ */
+import catalog from '@/data/stars.json';
+import SkyLegend from '@/components/SkyLegend.astro';
+import { DEFAULT_ACCENT, mythologies } from '@/lib/menu';
+import { buildSky, READINGS, skyMarkup, type CatalogStar } from '@/lib/sky';
+import type { MenuItem } from '@/types/wp';
+
+interface Props {
+  variant: 'hero' | 'section';
+  menu: MenuItem[];
+  /** Extra classes for the section variant (its spacing on the page). */
+  class?: string;
+}
+
+const { variant, menu, class: className } = Astro.props;
+
+/** "Mitología griega" → "Griega". */
+const shortName = (label: string) => {
+  const name = label.replace(/^mitolog[ií]a\s+/i, '');
+  return name.charAt(0).toUpperCase() + name.slice(1);
+};
+
+// The site's own phoenix first, in the site's gold, then each mythology with a reading.
+const items = [
+  { reading: READINGS.find((r) => r.hub === '')!, label: 'Fénix', accent: DEFAULT_ACCENT.dark },
+  ...mythologies(menu).flatMap((myth) => {
+    const reading = READINGS.find((r) => r.hub === myth.href);
+    return reading ? [{ reading, label: shortName(myth.label), accent: myth.accent.dark }] : [];
+  }),
+];
+
+// The hero only ever shows the phoenix, so it carries no other figure.
+const shown = variant === 'hero' ? items.slice(0, 1) : items;
+const scene = buildSky(
+  catalog as CatalogStar[],
+  shown.map((item) => item.reading),
+  variant === 'hero' ? 'band' : 'box',
+);
+const markup = skyMarkup(
+  scene,
+  0,
+  shown.map((item) => item.accent),
+);
+/** The lesson's id, which the hero's caption links to. */
+const LESSON = 'un-mismo-cielo';
+const svgProps = {
+  class: 'sky-svg',
+  viewBox: scene.viewBox.join(' '),
+  'aria-hidden': 'true' as const,
+  focusable: 'false',
+  'data-heart': scene.heart.join(' '),
+  style: `--atlas-accent: ${items[0].accent}`,
+};
+---
+
+{
+  variant === 'hero' ? (
+    <div class="sky sky-hero contents" data-sky="hero">
+      {/* From lg, plain navy over the sky behind the hero text. */}
+      <div class="sky-shade pointer-events-none absolute inset-y-0 left-0" aria-hidden="true" />
+      <div class="sky-plate">
+        <svg {...svgProps} set:html={markup} />
+      </div>
+      <p class="sky-caption relative z-10 hidden border-t border-chrome-foreground/15 pt-4 pb-10 text-sm leading-6 text-chrome-foreground/75 lg:block">
+        Las estrellas de Orión, unidas en nuestro fénix.{' '}
+        <a
+          href={`#${LESSON}`}
+          class="inline-flex items-center gap-1 text-main underline decoration-main/40 underline-offset-4 transition-colors duration-150 hover:decoration-main"
+        >
+          Cómo las vio cada pueblo
+          <span aria-hidden="true">↓</span>
+        </a>
+      </p>
+    </div>
+  ) : (
+    <section
+      id={LESSON}
+      class:list={['sky sky-section on-chrome relative overflow-hidden bg-chrome text-chrome-foreground', className]}
+      data-sky="section"
+      aria-labelledby={`${LESSON}-titulo`}
+    >
+      <div class="mx-auto max-w-2xl px-4 py-12 sm:px-6 sm:py-16 lg:max-w-wide lg:py-14">
+        <SkyLegend id={LESSON} items={items}>
+          <div class="sky-field">
+            <div class="sky-plate">
+              <svg {...svgProps} set:html={markup} />
+            </div>
+          </div>
+        </SkyLegend>
+      </div>
+    </section>
+  )
+}
+
+<script>
+  /*
+   * The lesson's tabs (ARIA tab list with automatic activation: arrows, Home
+   * and End move and select). Switching works without Anime.js, instantly;
+   * when motion is allowed, scripts/sky.ts is loaded to animate the opening
+   * and every switch. From lg the hero plays the opening on load, and the
+   * lesson, further down, starts as the finished chart; below lg, where the
+   * hero has no sky, the lesson plays the opening when it scrolls into view.
+   */
+  import type { SkyMotion } from '@/scripts/sky';
+
+  const motionAllowed = matchMedia('(prefers-reduced-motion: no-preference)').matches;
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-sky]')) {
+    const svg = root.querySelector<SVGSVGElement>('.sky-svg');
+    const camera = svg?.querySelector<SVGGElement>('.sky-camera');
+    if (!svg || !camera) continue;
+    const figures = [...svg.querySelectorAll<SVGGElement>('.sky-fig')];
+    const atlas = svg.querySelector<SVGGElement>('.sky-atlas');
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const panels = [...root.querySelectorAll<HTMLElement>('[role="tabpanel"]')];
+    let active = 0;
+    let motion: SkyMotion | undefined;
+
+    const select = (next: number) => {
+      if (next === active) return;
+      const previous = active;
+      active = next;
+      tabs.forEach((tab, i) => {
+        tab.setAttribute('aria-selected', String(i === next));
+        tab.tabIndex = i === next ? 0 : -1;
+      });
+      panels.forEach((panel, i) => panel.toggleAttribute('data-off', i !== next));
+      if (motion) return motion.show(previous, next);
+      figures[previous].removeAttribute('data-active');
+      figures[next].setAttribute('data-active', '');
+      const [x, y, z] = figures[next].dataset.view!.split(' ');
+      camera.setAttribute('transform', `translate(${x} ${y}) scale(${z})`);
+      if (atlas) atlas.style.opacity = next === 0 ? '' : '0';
+    };
+
+    tabs.forEach((tab, i) => tab.addEventListener('click', () => select(i)));
+    root.querySelector('[role="tablist"]')?.addEventListener('keydown', (event) => {
+      const key = (event as KeyboardEvent).key;
+      const i = tabs.indexOf(document.activeElement as HTMLButtonElement);
+      const last = tabs.length - 1;
+      const to = { ArrowRight: i === last ? 0 : i + 1, ArrowLeft: i === 0 ? last : i - 1, Home: 0, End: last }[key];
+      if (i < 0 || to === undefined) return;
+      event.preventDefault();
+      tabs[to].focus();
+      select(to);
+    });
+
+    if (!motionAllowed) continue;
+    const load = () =>
+      import('@/scripts/sky')
+        .then((m) => (motion = m.skyMotion(svg, { hero: root.dataset.sky === 'hero', active: () => active })))
+        .catch(() => undefined);
+
+    if (root.dataset.sky === 'hero') {
+      // Below lg the hero has no sky; if the window widens to lg (a tablet turned), it opens then.
+      const wide = matchMedia('(min-width: 64rem)');
+      const start = () => load().then((m) => m?.open());
+      if (wide.matches) start();
+      else wide.addEventListener('change', start, { once: true });
+      continue;
+    }
+    // The lesson. From lg the reader has seen the opening in the hero: load when near, and only the changes animate.
+    const seenInHero = matchMedia('(min-width: 64rem)').matches;
+    let opened = false;
+    const near = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        near.disconnect();
+        load().then((m) => {
+          if (!m) return;
+          if (seenInHero) return m.rest();
+          // Below lg: set the start state before it comes into view, and play once it is.
+          m.prime();
+          const seen = new IntersectionObserver(
+            ([e]) => {
+              if (!e.isIntersecting || opened) return;
+              opened = true;
+              seen.disconnect();
+              m.open();
+            },
+            { threshold: 0.35 },
+          );
+          seen.observe(svg);
+        });
+      },
+      { rootMargin: '600px 0px' },
+    );
+    near.observe(svg);
+  }
+</script>
+
+<style>
+  @reference "../styles/global.css";
+
+  /* Star colours, from the ivory of the chrome text: blue-white, white, yellowish, orange. */
+  .sky {
+    --star: var(--chrome-foreground);
+    --star-cool: color-mix(in oklab, var(--star), oklch(0.78 0.08 240) 35%);
+    --star-warm: color-mix(in oklab, var(--star), oklch(0.82 0.1 75) 40%);
+    --star-red: color-mix(in oklab, var(--star), oklch(0.72 0.15 45) 60%);
+  }
+
+  .sky-svg {
+    display: block;
+    overflow: visible;
+  }
+  /* Stars are zero-length strokes: round dots of a fixed size at any zoom. */
+  .sky-svg :global(:is(.sky-ring, .sky-stars, .sky-halos) path) {
+    fill: none;
+    stroke: var(--star);
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .sky-svg :global(.sky-stars .cool) {
+    stroke: var(--star-cool);
+  }
+  .sky-svg :global(.sky-stars .warm) {
+    stroke: var(--star-warm);
+  }
+  .sky-svg :global(.sky-stars .red) {
+    stroke: var(--star-red);
+  }
+  /* Navy dots under the figure stars: lines and the phoenix stop short of them. */
+  .sky-svg :global(.sky-halos path) {
+    stroke: var(--chrome);
+  }
+  .sky-svg :global(.sky-atlas path) {
+    fill: none;
+    stroke: var(--atlas-accent);
+    stroke-opacity: 0.45;
+    stroke-width: 1.1;
+    vector-effect: non-scaling-stroke;
+  }
+  .sky-svg :global(.sky-fig) {
+    stroke: var(--fig-accent);
+  }
+  .sky-svg :global(.sky-fig:not([data-active], [data-leaving])) {
+    display: none;
+  }
+  .sky-svg :global(.sky-fig line) {
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .sky-svg :global(.sky-mark) {
+    fill: none;
+    stroke-width: 1.25;
+    vector-effect: non-scaling-stroke;
+  }
+  .sky-svg :global(:is(.sky-fig, .sky-tip) text) {
+    fill: var(--chrome-foreground);
+    stroke: none;
+    font-family: var(--font-sans);
+  }
+  .sky-svg :global(.sky-fig text) {
+    fill-opacity: 0.85;
+  }
+  .sky-svg :global(.sky-tip) {
+    font-size: 13px;
+    pointer-events: none;
+  }
+
+  /*
+   * The hero, from lg: the plate fills the right column of the hero's grid
+   * across both rows (text, then the caption). Below lg the hero has no sky.
+   */
+  .sky-hero .sky-plate,
+  .sky-shade {
+    display: none;
+  }
+  @media (width >= 64rem) {
+    .sky-hero .sky-plate {
+      display: block;
+      position: relative;
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      min-height: 36rem;
+    }
+    .sky-hero .sky-svg {
+      position: absolute;
+      inset: 1.5rem 0;
+      width: 100%;
+      height: calc(100% - 3rem);
+    }
+    .sky-hero .sky-caption {
+      grid-column: 1;
+      grid-row: 2;
+    }
+    /*
+     * Plain navy from the band's left edge to the end of the text column, so
+     * no star sits among the letters (a dot after a word reads as a full
+     * stop), then fading out over the gap to the plate.
+     */
+    .sky-shade {
+      display: block;
+      z-index: 1;
+      width: calc(max(0px, (100% - var(--wide)) / 2) + 41.5rem);
+      background: linear-gradient(to right, var(--chrome) calc(100% - 4rem), transparent);
+    }
+  }
+
+  /*
+   * The lesson's chart. Below lg the plate lines up with the text, and the
+   * field around it spans the band, faded out at the top and bottom. From lg
+   * the plate fills its column, and the field reaches a little past it on
+   * every side, fading out before the gutter and the gap to the text.
+   */
+  .sky-field {
+    width: 100vw;
+    margin: 0.5rem calc(50% - 50vw) 0;
+    padding-block: 1.5rem;
+    overflow: hidden;
+    mask-image: linear-gradient(to bottom, transparent, black 1.5rem, black calc(100% - 1.5rem), transparent);
+  }
+  .sky-section .sky-plate {
+    width: calc(min(42rem, 100vw) - 2rem);
+    margin-inline: auto;
+  }
+  @media (width >= 40rem) {
+    .sky-section .sky-plate {
+      width: calc(min(42rem, 100vw) - 3rem);
+    }
+  }
+  @media (width >= 64rem) {
+    .sky-field {
+      width: auto;
+      margin: 0 -4rem;
+      padding: 2.5rem 4rem;
+      mask-image:
+        linear-gradient(to right, transparent, black 4rem, black calc(100% - 4rem), transparent),
+        linear-gradient(to bottom, transparent, black 2.5rem, black calc(100% - 2.5rem), transparent);
+      mask-composite: intersect;
+    }
+    .sky-section .sky-plate {
+      width: 100%;
+    }
+  }
+
+  /* The opening hides the hero sky until the script is ready; it shows by itself after 3s if not. */
+  @media (prefers-reduced-motion: no-preference) and (width >= 64rem) {
+    :global(html.js) .sky-hero .sky-svg:not([data-play]) {
+      opacity: 0;
+      animation: sky-reveal 0.6s ease-out 3s forwards;
+    }
+  }
+  @keyframes sky-reveal {
+    to {
+      opacity: 1;
+    }
+  }
+
+  /* Without JS the tabs can't work: the first caption (the phoenix) stays, matching the drawing. */
+  :global(html:not(.js)) .sky :global(.sky-tabs) {
+    display: none;
+  }
+</style>

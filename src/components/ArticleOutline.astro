@@ -1,0 +1,78 @@
+---
+import type { OutlineEntry } from '@/lib/outline';
+
+interface Props {
+  entries: OutlineEntry[];
+}
+
+const { entries } = Astro.props;
+---
+
+{/*
+  Sticky list of the article's sections, shown beside the text on wide screens
+  only (it sits before the article, so focus order matches the layout). The
+  label is a paragraph, not a heading: a heading here would come before the h1.
+*/}
+<nav class="article-outline hidden xl:block" aria-labelledby="outline-title" data-pagefind-ignore>
+  <div class="sticky top-0 max-h-dvh overflow-y-auto pt-14 pb-8">
+    <p id="outline-title" class="eyebrow">En esta página</p>
+    <ol role="list" class="mt-3 border-l border-rule">
+      {
+        entries.map((entry) => (
+          <li>
+            <a
+              href={`#${entry.id}`}
+              class="-ml-px block border-l-2 border-transparent py-1.5 pl-4 text-[0.9375rem] leading-snug text-muted-foreground transition-colors duration-150 hover:text-foreground aria-[current]:border-main aria-[current]:font-semibold aria-[current]:text-foreground"
+            >
+              {entry.label}
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</nav>
+
+<script>
+  // Marks the section being read: the last heading above a line just below
+  // where an outline jump lands it (scroll-padding-top), so a jump marks its own
+  // link even when the section is short. At the very bottom, the last section
+  // wins (it may never reach the line). Runs only while the outline is displayed.
+  const outline = document.querySelector<HTMLElement>('.article-outline');
+  const links = [...(outline?.querySelectorAll<HTMLAnchorElement>('a[href^="#"]') ?? [])];
+  const sections = links.map((link) => document.getElementById(decodeURIComponent(link.hash.slice(1))));
+  const wide = matchMedia('(min-width: 80rem)');
+
+  let current: HTMLAnchorElement | undefined;
+  let queued = false;
+
+  const update = () => {
+    queued = false;
+    if (!wide.matches) return;
+    const line = 120;
+    let index = -1;
+    sections.forEach((section, i) => {
+      if (section && section.getBoundingClientRect().top <= line) index = i;
+    });
+    const atBottom = innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+    if (atBottom && index >= 0) index = sections.length - 1;
+    const next = links[index];
+    if (next === current) return;
+    current?.removeAttribute('aria-current');
+    next?.setAttribute('aria-current', 'location');
+    current = next;
+  };
+
+  const queue = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(update);
+  };
+
+  if (links.length > 0) {
+    addEventListener('scroll', queue, { passive: true });
+    addEventListener('resize', queue, { passive: true });
+    wide.addEventListener('change', queue);
+    update();
+  }
+</script>
