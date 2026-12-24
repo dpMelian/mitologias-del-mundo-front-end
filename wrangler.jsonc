@@ -17,7 +17,9 @@
     "directory": "./dist",
     // The default, stated because URLs must match WordPress: /zeus/ is served
     // from zeus/index.html, and /zeus redirects to it.
-    "html_handling": "auto-trailing-slash"
+    "html_handling": "auto-trailing-slash",
+    // Addresses with no page get dist/404.html (src/pages/404.astro) with a 404 status.
+    "not_found_handling": "404-page"
   },
   // <name>.<subdomain>.workers.dev, the staging URL until cutover.
   "workers_dev": true,

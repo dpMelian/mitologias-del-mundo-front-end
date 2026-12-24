@@ -33,9 +33,11 @@ interface Props {
   type?: 'website' | 'article';
   /** Last edit, WordPress format; articles only. */
   modified?: string;
+  /** Keeps the page out of search engines, with no canonical URL (the 404 page). */
+  noindex?: boolean;
 }
 
-const { title, description, image, type = 'website', modified } = Astro.props;
+const { title, description, image, type = 'website', modified, noindex = false } = Astro.props;
 
 /*
  * The accent (the 10% of the palette) is the colour of the mythology the page
@@ -91,7 +93,7 @@ const share = image
     </script>
     <title>{title}</title>
     {description && <meta name="description" content={description} />}
-    <link rel="canonical" href={canonical} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
     {/* Share previews (Facebook, WhatsApp, X and the rest), as All in One SEO wrote them. */}
     <meta property="og:locale" content="es_ES" />
     <meta property="og:site_name" content={SITE_NAME} />

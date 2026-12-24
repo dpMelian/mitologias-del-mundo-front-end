@@ -1,0 +1,170 @@
+---
+/**
+ * The page for any address that has no page (dist/404.html, served with a 404
+ * status: `not_found_handling` in wrangler.jsonc). Most come from old or
+ * mistyped links, so it guesses: a script compares the address with every
+ * page's slug and offers the closest ("/zeuss/" → Zeus). Then search, and the
+ * mythologies, which work without JS too.
+ */
+import Icon from '@/components/Icon.astro';
+import PageTitle from '@/components/PageTitle.astro';
+import Layout from '@/layouts/Layout.astro';
+import { archivedCategories } from '@/lib/archive';
+import { mythologies } from '@/lib/menu';
+import { documentTitle, plainText } from '@/lib/seo';
+import { getAllCategories, getAllEntries, getFrontPage, getPrimaryMenu } from '@/lib/wp';
+
+const [front, entries, categories, menu] = await Promise.all([
+  getFrontPage(),
+  getAllEntries(),
+  getAllCategories(),
+  getPrimaryMenu(),
+]);
+
+/** What the suggestions are drawn from: articles, then archives. Only this page carries it. */
+const candidates = [
+  ...entries.filter((entry) => entry.uri !== front.uri).map((entry) => ({ href: entry.uri, title: plainText(entry.title) })),
+  ...archivedCategories(categories).map((category) => ({ href: category.uri, title: plainText(category.name) })),
+];
+
+const rowLink =
+  'group flex min-h-11 items-center font-sans text-lg text-foreground underline decoration-transparent decoration-2 underline-offset-4 transition-colors duration-150 hover:decoration-main';
+---
+
+<Layout title={documentTitle('Página no encontrada')} noindex>
+  <PageTitle title="Página no encontrada">
+    <p class="mt-6 text-xl leading-relaxed text-muted-foreground">
+      Esta dirección no lleva a ninguna página. Puede que el enlace esté mal escrito o que el artículo haya cambiado de
+      sitio.
+    </p>
+  </PageTitle>
+
+  <div class="px-4 pb-16 sm:px-6 sm:pb-24">
+    <div class="mx-auto max-w-measure">
+      {/* Filled in by the script below, and shown only when it finds something. */}
+      <section id="sugerencias" aria-labelledby="sugerencias-titulo" class="mb-12" hidden>
+        <h2 id="sugerencias-titulo">¿Buscabas…?</h2>
+        <ul role="list" class="mt-4 border-t border-rule" data-suggestions></ul>
+      </section>
+
+      <button
+        type="button"
+        class="press inline-flex min-h-11 items-center gap-2 bg-secondary-background px-4 font-sans font-semibold text-foreground hover:border-border"
+        data-search-trigger
+        aria-haspopup="dialog"
+        aria-expanded="false"
+      >
+        <Icon name="search" class="size-5 shrink-0" />
+        Buscar en el sitio
+      </button>
+
+      <section aria-labelledby="mitologias-titulo" class="mt-12">
+        <h2 id="mitologias-titulo">Mitologías</h2>
+        <ul role="list" class="mt-4 grid border-t border-rule sm:grid-cols-2 sm:gap-x-6">
+          {
+            mythologies(menu).map((myth) => (
+              <li class="border-b border-rule">
+                <a href={myth.href} class={rowLink}>
+                  {myth.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+        <p class="mt-8">
+          <a href="/" class="prose-link font-sans font-semibold">Volver a la portada</a>
+        </p>
+      </section>
+    </div>
+  </div>
+
+  <script type="application/json" id="candidates" set:html={JSON.stringify(candidates).replace(/</g, '\\u003c')} />
+  <template id="suggestion-row">
+    <li class="border-b border-rule"><a class={rowLink}></a></li>
+  </template>
+</Layout>
+
+<script>
+  interface Candidate {
+    href: string;
+    title: string;
+  }
+
+  /** "Perséfone" and "persefone" compare equal. */
+  const normalize = (text: string) =>
+    text
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+
+  /** Edits (insert, delete, change a letter) to turn one string into the other. */
+  function distance(a: string, b: string): number {
+    let previous = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      const row = [i];
+      for (let j = 1; j <= b.length; j++) {
+        row[j] = Math.min(previous[j] + 1, row[j - 1] + 1, previous[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      }
+      previous = row;
+    }
+    return previous[b.length];
+  }
+
+  /** The last part of a path: "/category/mitologia-griega/" → "mitologia-griega". */
+  const lastSegment = (path: string) => path.split('/').filter(Boolean).pop() ?? '';
+
+  /** Words that say nothing about which page was meant. */
+  const FILLER = new Set(['mito', 'mitos', 'mitologia', 'de', 'del', 'el', 'la', 'los', 'las', 'y', 'en']);
+  const words = (slug: string) => slug.split('-').filter((word) => word.length >= 3 && !FILLER.has(word));
+
+  /** Same word, or one letter off in a longer word ("gorgona" and "gorgonas"). */
+  const sameWord = (a: string, b: string) => a === b || (Math.min(a.length, b.length) >= 5 && distance(a, b) <= 1);
+
+  /**
+   * Up to three pages whose slug is close to the address: a few letters off,
+   * one containing the other ("/zeus-dios/" and /zeus/), or sharing a word
+   * ("/mito-de-perseo/" and /mito-perseo-medusa/).
+   */
+  function suggestions(path: string, candidates: Candidate[]): Candidate[] {
+    let requested: string;
+    try {
+      requested = normalize(lastSegment(decodeURIComponent(path)));
+    } catch {
+      return [];
+    }
+    if (requested.length < 3) return [];
+    const requestedWords = words(requested);
+
+    return candidates
+      .map((candidate) => {
+        const slug = normalize(lastSegment(candidate.href));
+        let score = 1 - distance(requested, slug) / Math.max(requested.length, slug.length);
+        if (slug.length >= 3 && (slug.includes(requested) || requested.includes(slug))) score = Math.max(score, 0.75);
+        const slugWords = words(slug);
+        const shared = requestedWords.filter((word) => slugWords.some((other) => sameWord(word, other))).length;
+        if (shared > 0) score = Math.max(score, 0.6 + (0.3 * shared) / Math.max(requestedWords.length, slugWords.length));
+        return { candidate, score };
+      })
+      .filter(({ score }) => score >= 0.6)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 3)
+      .map(({ candidate }) => candidate);
+  }
+
+  const data = document.getElementById('candidates')?.textContent;
+  const section = document.getElementById('sugerencias');
+  const list = section?.querySelector('[data-suggestions]');
+  const row = document.querySelector<HTMLTemplateElement>('#suggestion-row');
+
+  if (data && section && list && row) {
+    const found = suggestions(location.pathname, JSON.parse(data) as Candidate[]);
+    for (const { href, title } of found) {
+      const item = row.content.firstElementChild!.cloneNode(true) as HTMLElement;
+      const link = item.querySelector('a')!;
+      link.href = href;
+      link.textContent = title;
+      list.append(item);
+    }
+    if (found.length > 0) section.hidden = false;
+  }
+</script>

@@ -59,7 +59,7 @@ if (pages.length < MIN_PAGES) {
 }
 
 // 3. Required files.
-for (const required of ['index.html', 'pagefind/pagefind-entry.json', 'ads.txt', 'sitemap.xml', 'robots.txt', '_redirects', '_headers']) {
+for (const required of ['index.html', 'pagefind/pagefind-entry.json', 'ads.txt', 'sitemap.xml', 'robots.txt', '_redirects', '_headers', '404.html']) {
   if (!existsSync(join(DIST, required))) fail(`Missing ${required}.`);
 }
 
