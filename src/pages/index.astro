@@ -30,7 +30,6 @@ const myths = mythologies(menu).map((myth) => {
     count: rootCategory(myth, categories)?.pageUris.length ?? 0,
   };
 });
-const articleCount = new Set(myths.flatMap((m) => rootCategory(m, categories)?.pageUris ?? [])).size;
 
 /**
  * Two columns on phones, three on tablets, four from lg (about 296px each).
