@@ -10,7 +10,9 @@ import Footer from '@/components/Footer.astro';
 import Header from '@/components/Header.astro';
 import { ADSENSE_CLIENT, ADS_LIVE } from '@/lib/ads';
 import { DEFAULT_ACCENT, mythologies, mythologyOf } from '@/lib/menu';
+import { FALLBACK_IMAGE, SITE_NAME } from '@/lib/seo';
 import { getAllCategories, getPrimaryMenu } from '@/lib/wp';
+import type { WPImage } from '@/types/wp';
 /*
  * Preloaded: the Latin subsets every page shows above the fold (article text and
  * titles), so phones on slow connections don't reflow the opening lines when the
@@ -20,12 +22,20 @@ import vollkornUrl from '@fontsource-variable/vollkorn/files/vollkorn-latin-wght
 import atkinsonUrl from '@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2?url';
 
 interface Props {
+  /** The whole `<title>`, site name included (`documentTitle()` in lib/seo.ts). */
   title: string;
   description?: string;
+  /** Defaults to this page's own URL on the public domain. */
   canonical?: string;
+  /** The share image (Open Graph, X). Defaults to the site icon. */
+  image?: WPImage | null;
+  /** Open Graph type: articles and posts are `article`. */
+  type?: 'website' | 'article';
+  /** Last edit, WordPress format; articles only. */
+  modified?: string;
 }
 
-const { title, description, canonical } = Astro.props;
+const { title, description, image, type = 'website', modified } = Astro.props;
 
 /*
  * The accent (the 10% of the palette) is the colour of the mythology the page
@@ -36,6 +46,16 @@ const [menu, categories] = await Promise.all([getPrimaryMenu(), getAllCategories
 const path = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro.url.pathname}/`;
 const accent = mythologyOf(path, mythologies(menu), categories)?.accent ?? DEFAULT_ACCENT;
 const accentStyle = accent === DEFAULT_ACCENT ? undefined : `--accent-on-light: ${accent.light}; --accent-on-dark: ${accent.dark}`;
+
+/*
+ * Always the public domain (`site` in astro.config.mjs), even on staging and
+ * previews, so any copy that gets crawled points search engines at the real
+ * page. Social networks need absolute image URLs too.
+ */
+const canonical = Astro.props.canonical ?? new URL(path, Astro.site).href;
+const share = image
+  ? { src: new URL(image.src, Astro.site).href, width: image.width, height: image.height, alt: image.alt }
+  : { src: new URL(FALLBACK_IMAGE.path, Astro.site).href, width: FALLBACK_IMAGE.width, height: FALLBACK_IMAGE.height, alt: SITE_NAME };
 ---
 
 <!doctype html>
@@ -71,7 +91,20 @@ const accentStyle = accent === DEFAULT_ACCENT ? undefined : `--accent-on-light: 
     </script>
     <title>{title}</title>
     {description && <meta name="description" content={description} />}
-    {canonical && <link rel="canonical" href={canonical} />}
+    <link rel="canonical" href={canonical} />
+    {/* Share previews (Facebook, WhatsApp, X and the rest), as All in One SEO wrote them. */}
+    <meta property="og:locale" content="es_ES" />
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:type" content={type} />
+    <meta property="og:title" content={title} />
+    {description && <meta property="og:description" content={description} />}
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={share.src} />
+    {share.width && <meta property="og:image:width" content={String(share.width)} />}
+    {share.height && <meta property="og:image:height" content={String(share.height)} />}
+    {share.alt && <meta property="og:image:alt" content={share.alt} />}
+    {modified && <meta property="article:modified_time" content={modified.slice(0, 10)} />}
+    <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
     {/*
       AdSense, live-site builds only (ADS_LIVE in lib/ads.ts). Google's tag, unchanged,
       on every page: it fills the ad slots (AdSlot.astro), runs whatever Auto

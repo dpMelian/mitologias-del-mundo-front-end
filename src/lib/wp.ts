@@ -35,6 +35,7 @@ const PAGE_FIELDS = /* GraphQL */ `
     slug
     uri
     isFrontPage
+    modified
     blocks {
       name
       originalContent

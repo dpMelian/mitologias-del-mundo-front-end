@@ -5,6 +5,7 @@ import Layout from '@/layouts/Layout.astro';
 import { firstContentImage } from '@/lib/archive';
 import { coverScale } from '@/lib/images';
 import { mythologies, rootCategory } from '@/lib/menu';
+import { HOME_DESCRIPTION, HOME_TITLE } from '@/lib/seo';
 import { getAllCategories, getAllPages, getFrontPage, getPrimaryMenu } from '@/lib/wp';
 
 const [page, pages, categories, menu] = await Promise.all([
@@ -48,7 +49,7 @@ const blocks = page.blocks.filter(
 );
 ---
 
-<Layout title={page.seo?.title || page.title} description={page.seo?.metaDesc}>
+<Layout title={HOME_TITLE} description={HOME_DESCRIPTION}>
   {/*
     The hero on a night sky: from lg, the real stars around Orion with the
     site's phoenix drawn over them fill the right column (Sky.astro), and a

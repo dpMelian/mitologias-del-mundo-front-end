@@ -1,0 +1,24 @@
+# Permanent redirects from WordPress URLs this build doesn't make, read by
+# Cloudflare at deploy (wrangler.jsonc) and not served. Rules can't match a
+# query string, so the old search URL (/?s=term) needs a Cloudflare Redirect
+# Rule at cutover instead.
+
+# Category archives were paginated (/category/x/page/2/); here each lists
+# every entry on one page. Categories are up to three levels deep, and a
+# rule matches only the form it is written in, so both slash forms are here.
+/category/:a/page/:n/ /category/:a/ 301
+/category/:a/page/:n /category/:a/ 301
+/category/:a/:b/page/:n/ /category/:a/:b/ 301
+/category/:a/:b/page/:n /category/:a/:b/ 301
+/category/:a/:b/:c/page/:n/ /category/:a/:b/:c/ 301
+/category/:a/:b/:c/page/:n /category/:a/:b/:c/ 301
+
+# The author archive: the blog has one author, and /blog/ lists every post.
+/author/* /blog/ 301
+
+# All in One SEO's sitemaps, which Search Console may still request. The
+# index itself stays at /sitemap.xml (src/pages/sitemap.xml.ts).
+/post-sitemap.xml /sitemap.xml 301
+/page-sitemap.xml /sitemap.xml 301
+/category-sitemap.xml /sitemap.xml 301
+/sitemap.rss /sitemap.xml 301

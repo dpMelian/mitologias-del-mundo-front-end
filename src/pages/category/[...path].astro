@@ -4,6 +4,7 @@ import PageCardList from '@/components/PageCardList.astro';
 import PageTitle from '@/components/PageTitle.astro';
 import Layout from '@/layouts/Layout.astro';
 import { archivedCategories, categoryCrumbs, pageCards } from '@/lib/archive';
+import { documentTitle, plainText, SITE_NAME } from '@/lib/seo';
 import { getAllCategories, getAllEntries } from '@/lib/wp';
 import type { WPCategory } from '@/types/wp';
 
@@ -13,8 +14,8 @@ import type { WPCategory } from '@/types/wp';
  * category sitemap, so the paths must match exactly.
  *
  * WordPress paginates these at 10 per page (/category/x/page/2/); here every
- * page is listed at once, so those URLs need a 301 to the archive root when
- * the site is deployed.
+ * page is listed at once, and public/_redirects sends those URLs to the
+ * archive root with a 301.
  */
 export const getStaticPaths = (async () => {
   const categories = await getAllCategories();
@@ -34,7 +35,11 @@ const children = archivedCategories(categories).filter((c) => c.parentId === cat
 const cards = pageCards(category.pageUris, entries);
 ---
 
-<Layout title={`${category.name} - Mitologías del mundo`} description={category.description ?? undefined}>
+<Layout
+  title={documentTitle(category.name)}
+  description={category.description || `${cards.length} artículos de ${plainText(category.name)} en ${SITE_NAME}.`}
+  image={cards.find((card) => card.image)?.image}
+>
   <PageTitle title={category.name} crumbs={crumbs} width="wide">
     {category.description && <p class="mt-6 max-w-measure text-xl text-muted-foreground">{category.description}</p>}
     <p class="mt-5 text-base text-muted-foreground">

@@ -4,6 +4,7 @@ import ReadingTime from '@/components/ReadingTime.astro';
 import Layout from '@/layouts/Layout.astro';
 import { resolveLists, TEACHERS } from '@/lib/docentes';
 import { mythologies } from '@/lib/menu';
+import { documentTitle } from '@/lib/seo';
 import { getAllCategories, getAllEntries, getPrimaryMenu } from '@/lib/wp';
 
 /**
@@ -42,7 +43,7 @@ const guide = [
 ---
 
 <Layout
-  title={`${TEACHERS.label} - Mitologías del mundo`}
+  title={documentTitle(TEACHERS.label)}
   description="Cómo usar Mitologías del mundo en clase, y lecturas agrupadas por tema para asignar a tus alumnos."
 >
   <PageTitle title={TEACHERS.label}>

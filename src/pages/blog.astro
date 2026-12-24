@@ -4,6 +4,7 @@ import PageTitle from '@/components/PageTitle.astro';
 import Layout from '@/layouts/Layout.astro';
 import { pageCards } from '@/lib/archive';
 import { BLOG } from '@/lib/blog';
+import { documentTitle } from '@/lib/seo';
 import { getAllPosts } from '@/lib/wp';
 
 /**
@@ -18,7 +19,7 @@ const cards = pageCards(
 );
 ---
 
-<Layout title={`${BLOG.label} - Mitologías del mundo`} description="Artículos sobre la mitología y su lugar en la cultura de hoy.">
+<Layout title={documentTitle(BLOG.label)} description="Artículos sobre la mitología y su lugar en la cultura de hoy.">
   <PageTitle title={BLOG.label} width="wide">
     <p class="mt-6 max-w-measure text-xl text-muted-foreground">
       Artículos sobre la mitología y su lugar en la cultura de hoy.

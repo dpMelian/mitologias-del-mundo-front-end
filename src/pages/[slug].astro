@@ -10,12 +10,13 @@ import PostDate from '@/components/PostDate.astro';
 import RelatedPages from '@/components/RelatedPages.astro';
 import Layout from '@/layouts/Layout.astro';
 import { adBreaks } from '@/lib/ads';
-import { pageCards, pageCrumbs, relatedPages, relatedPosts } from '@/lib/archive';
+import { excerpt, pageCards, pageCrumbs, relatedPages, relatedPosts } from '@/lib/archive';
 import { isoDay, isPost, postCrumbs } from '@/lib/blog';
 import { furtherReading, unpublishedBookMyths } from '@/lib/books';
 import { coverScale, smallestSource } from '@/lib/images';
 import { isAboutSite, mythologies, mythologyOf } from '@/lib/menu';
 import { pageOutline } from '@/lib/outline';
+import { DESCRIPTION_LENGTH, documentTitle, plainText, SITE_NAME } from '@/lib/seo';
 import { getReadingTimes, mythUris } from '@/lib/reading';
 import { getAllCategories, getAllEntries, getAllPages, getAllPosts, getPrimaryMenu } from '@/lib/wp';
 import type { WPPage, WPPost } from '@/types/wp';
@@ -74,9 +75,11 @@ const updated = post && isoDay(post.modified) > isoDay(post.date) ? post.modifie
 ---
 
 <Layout
-  title={page.seo?.title || page.title}
-  description={page.seo?.metaDesc}
-  canonical={page.seo?.canonical}
+  title={documentTitle(page.title)}
+  description={excerpt(page, DESCRIPTION_LENGTH) || `${plainText(page.title)} de ${SITE_NAME}.`}
+  image={card?.image}
+  type="article"
+  modified={page.modified}
 >
   {/*
     Wide screens: outline | article | related, like a reference work. Below

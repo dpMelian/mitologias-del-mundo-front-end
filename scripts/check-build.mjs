@@ -14,6 +14,8 @@
 // 5. AdSense is on every page of a production build (DEPLOY_ENV=production)
 //    and on no page of any other build (staging, previews, local builds), so
 //    the live site never ships without ads and no other host loads them.
+// 6. Our own sitemap.xml lists exactly the pages built, and every page has a
+//    description, a share image and a canonical URL that is its sitemap URL.
 //
 // Reads WP_DOMAIN, DEPLOY_ENV (and WP_APP_PASSWORD, if set) from the
 // environment; the npm script loads .env when there is one. Run it with the
@@ -57,7 +59,7 @@ if (pages.length < MIN_PAGES) {
 }
 
 // 3. Required files.
-for (const required of ['index.html', 'pagefind/pagefind-entry.json', 'ads.txt']) {
+for (const required of ['index.html', 'pagefind/pagefind-entry.json', 'ads.txt', 'sitemap.xml', 'robots.txt', '_redirects', '_headers']) {
   if (!existsSync(join(DIST, required))) fail(`Missing ${required}.`);
 }
 
@@ -80,6 +82,26 @@ if (production && withAds < pages.length) {
 }
 if (!production && withAds > 0) {
   fail(`${withAds} pages load AdSense, but DEPLOY_ENV is "${process.env.DEPLOY_ENV ?? ''}", not production.`);
+}
+
+// 6. Our sitemap and each page's head.
+if (existsSync(join(DIST, 'sitemap.xml'))) {
+  const locs = [...readFileSync(join(DIST, 'sitemap.xml'), 'utf8').matchAll(/<loc>(.*?)<\/loc>/g)].map((m) =>
+    m[1].replace(/&amp;/g, '&'),
+  );
+  const byPath = new Map(locs.map((loc) => [decodeURIComponent(new URL(loc).pathname), loc]));
+  for (const path of byPath.keys()) {
+    if (!existsSync(join(DIST, path, 'index.html'))) fail(`sitemap.xml lists ${path}, which wasn't built.`);
+  }
+  for (const file of pages) {
+    const path = `/${file.slice(DIST.length + 1).replace(/index\.html$/, '')}`;
+    const html = readFileSync(file, 'utf8');
+    const canonical = html.match(/<link rel="canonical" href="([^"]*)"/)?.[1].replace(/&amp;/g, '&');
+    if (!byPath.has(path)) fail(`${path} was built but isn't in sitemap.xml.`);
+    else if (canonical !== byPath.get(path)) fail(`${path} has canonical ${canonical ?? '(none)'}, not ${byPath.get(path)}.`);
+    if (!/<meta name="description" content="[^"]+"/.test(html)) fail(`${path} has no meta description.`);
+    if (!/<meta property="og:image" content="https:\/\/[^"]+"/.test(html)) fail(`${path} has no og:image.`);
+  }
 }
 
 // 2. Sitemap parity.

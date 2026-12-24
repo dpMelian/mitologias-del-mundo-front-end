@@ -77,6 +77,8 @@ export interface WPEntry {
   /** e.g. `/zeus/`. Posts use the same flat form (`/mitologia-videojuegos/`). */
   uri: string;
   blocks: WPBlock[];
+  /** Last edit, in the site's time zone with no offset, e.g. `2021-11-27T17:06:02`. */
+  modified: string;
   /** Not queried yet: requires an SEO plugin exposed to WPGraphQL. */
   seo?: WPPageSEO;
 }
@@ -89,8 +91,6 @@ export interface WPPage extends WPEntry {
 export interface WPPost extends WPEntry {
   /** Publication date in the site's time zone, e.g. `2020-11-23T00:57:47`. */
   date: string;
-  /** Last edit, same format. */
-  modified: string;
   /** The author's display name. */
   author: string | null;
 }
