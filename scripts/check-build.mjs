@@ -11,9 +11,13 @@
 // 3. The home page, the search index and ads.txt (AdSense limits ads on a site
 //    without it) exist.
 // 4. The WordPress application password appears nowhere in the output.
+// 5. AdSense is on every page of a production build (DEPLOY_ENV=production)
+//    and on no page of any other build (staging, previews, local builds), so
+//    the live site never ships without ads and no other host loads them.
 //
-// Reads WP_DOMAIN (and WP_APP_PASSWORD, if set) from the environment; the npm
-// script loads .env when there is one.
+// Reads WP_DOMAIN, DEPLOY_ENV (and WP_APP_PASSWORD, if set) from the
+// environment; the npm script loads .env when there is one. Run it with the
+// same DEPLOY_ENV as the build.
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -65,6 +69,17 @@ if (secret) {
     const text = readFileSync(file, 'utf8');
     if (variants.some((v) => text.includes(v))) fail(`The application password appears in ${file}.`);
   }
+}
+
+// 5. AdSense only where it belongs. Layout.astro puts the tag on every page.
+const production = process.env.DEPLOY_ENV === 'production';
+const adsTag = 'pagead2.googlesyndication.com/pagead/js/adsbygoogle.js';
+const withAds = pages.filter((f) => readFileSync(f, 'utf8').includes(adsTag)).length;
+if (production && withAds < pages.length) {
+  fail(`DEPLOY_ENV is production, but ${pages.length - withAds} of ${pages.length} pages have no AdSense tag.`);
+}
+if (!production && withAds > 0) {
+  fail(`${withAds} pages load AdSense, but DEPLOY_ENV is "${process.env.DEPLOY_ENV ?? ''}", not production.`);
 }
 
 // 2. Sitemap parity.

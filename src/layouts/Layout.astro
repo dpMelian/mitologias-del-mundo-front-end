@@ -73,7 +73,7 @@ const accentStyle = accent === DEFAULT_ACCENT ? undefined : `--accent-on-light: 
     {description && <meta name="description" content={description} />}
     {canonical && <link rel="canonical" href={canonical} />}
     {/*
-      AdSense, production builds only (lib/ads.ts). Google's tag, unchanged,
+      AdSense, live-site builds only (ADS_LIVE in lib/ads.ts). Google's tag, unchanged,
       on every page: it fills the ad slots (AdSlot.astro), runs whatever Auto
       ads AdSense allows, and serves the consent message (Privacidad y
       mensajes). Async, so it never blocks rendering.

@@ -6,9 +6,13 @@
  * Auto ads may still add anything (anchor or vignette ads, say) is set in
  * AdSense itself (Anuncios › Por sitio), not in code.
  *
- * Only production builds load AdSense. In `astro dev` every slot is a labelled
- * placeholder of the reserved size, so placements can be checked without
- * requesting ads (and without clicking your own ads by accident).
+ * Only builds for the live site load AdSense: `astro build` with
+ * `DEPLOY_ENV=production`, which CI sets for the production deploy. Everywhere
+ * else (`astro dev`, a local build, staging and branch previews) every slot is
+ * a labelled placeholder of the reserved size, so placements can be checked
+ * without requesting ads (and without clicking your own ads by accident), and
+ * AdSense never sees a host it has not approved. `npm run check` fails a
+ * production build without the tag, and any other build with it.
  *
  * Consent: the AdSense tag also serves Google's own consent message (AdSense ›
  * Privacidad y mensajes, a Google-certified CMP on IAB TCF v2.2), which the
@@ -22,8 +26,11 @@ import type { WPBlock } from '@/types/wp';
 /** The publisher ID. `public/ads.txt` names the same account: keep them in step. */
 export const ADSENSE_CLIENT = 'ca-pub-8972849522737193';
 
-/** True in production builds, the only ones that load AdSense. */
-export const ADS_LIVE = import.meta.env.PROD;
+/**
+ * True in builds for the live site, the only ones that load AdSense. Opt-in,
+ * so a build made anywhere else can't put Google's tag on another host.
+ */
+export const ADS_LIVE = import.meta.env.PROD && import.meta.env.DEPLOY_ENV === 'production';
 
 /**
  * - `in-article`: Google's in-article format (fluid, sized to the column).

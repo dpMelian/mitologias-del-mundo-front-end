@@ -6,7 +6,8 @@
  * library itself is loaded once, in Layout.astro.
  *
  * Renders nothing in production until the placement's unit has a slot number
- * (lib/ads.ts), and a placeholder of the reserved size in `astro dev`. The
+ * (lib/ads.ts), and a placeholder of the reserved size everywhere else (dev,
+ * staging and previews). The
  * slot is hidden without JS (ads need it) and when AdSense has no ad to show
  * (`data-ad-status="unfilled"`), so a page never keeps an empty box.
  */
@@ -20,7 +21,7 @@ interface Props {
 const { placement, class: className } = Astro.props;
 const unit = AD_UNITS[placement];
 const live = ADS_LIVE && unit.slot !== '';
-const preview = import.meta.env.DEV;
+const preview = !ADS_LIVE;
 
 /** Google's documented attributes for each format. */
 const formatAttrs =
@@ -52,7 +53,7 @@ const formatAttrs =
             Anuncio «{placement}»
             {unit.slot ? ` · bloque ${unit.slot}` : ' · sin bloque de anuncios todavía'}
           </span>
-          <span>Solo en desarrollo: la versión publicada carga AdSense.</span>
+          <span>Solo en pruebas: el sitio publicado carga AdSense.</span>
         </div>
       )}
     </div>
