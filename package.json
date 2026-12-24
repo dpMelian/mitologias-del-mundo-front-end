@@ -13,15 +13,15 @@
     "check": "node --env-file-if-exists=.env scripts/check-build.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.0",
+    "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",
     "@fontsource-variable/vollkorn": "^5.3.1",
     "@pagefind/component-ui": "^1.6.0",
     "@tailwindcss/vite": "^4.3.5",
     "animejs": "^4.5.0",
-    "astro": "^7.4.14",
+    "astro": "^7.5.2",
     "graphql": "^16.12.0",
     "graphql-request": "^7.4.0",
-    "node-html-parser": "^9.0.7",
+    "node-html-parser": "^9.0.22",
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
