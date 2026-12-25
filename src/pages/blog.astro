@@ -19,7 +19,12 @@ const cards = pageCards(
 );
 ---
 
-<Layout title={documentTitle(BLOG.label)} description="Artículos sobre la mitología y su lugar en la cultura de hoy.">
+<Layout
+  title={documentTitle(BLOG.label)}
+  description="Artículos sobre la mitología y su lugar en la cultura de hoy."
+  heading={BLOG.label}
+  schema={{ type: 'CollectionPage' }}
+>
   <PageTitle title={BLOG.label} width="wide">
     <p class="mt-6 max-w-measure text-xl text-muted-foreground">
       Artículos sobre la mitología y su lugar en la cultura de hoy.

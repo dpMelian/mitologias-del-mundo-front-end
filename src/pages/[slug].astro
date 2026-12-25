@@ -80,6 +80,8 @@ const updated = post && isoDay(post.modified) > isoDay(post.date) ? post.modifie
   image={card?.image}
   type="article"
   modified={page.modified}
+  heading={page.title}
+  schema={{ crumbs, post: post ? { published: post.date, author: post.author } : undefined }}
 >
   {/*
     Wide screens: outline | article | related, like a reference work. Below

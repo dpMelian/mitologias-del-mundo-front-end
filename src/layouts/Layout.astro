@@ -10,7 +10,7 @@ import Footer from '@/components/Footer.astro';
 import Header from '@/components/Header.astro';
 import { ADSENSE_CLIENT, ADS_LIVE } from '@/lib/ads';
 import { DEFAULT_ACCENT, mythologies, mythologyOf } from '@/lib/menu';
-import { FALLBACK_IMAGE, SITE_NAME } from '@/lib/seo';
+import { FALLBACK_IMAGE, type PageSchema, plainText, scriptJson, SITE_NAME, structuredData } from '@/lib/seo';
 import { getAllCategories, getPrimaryMenu } from '@/lib/wp';
 import type { WPImage } from '@/types/wp';
 /*
@@ -35,9 +35,15 @@ interface Props {
   modified?: string;
   /** Keeps the page out of search engines, with no canonical URL (the 404 page). */
   noindex?: boolean;
+  /** The page's heading (HTML-encoded, as WordPress gives titles), for breadcrumbs and posts. Defaults to `title`. */
+  heading?: string;
+  /** Structured data beyond the title and description: type, breadcrumbs, post (lib/seo.ts). */
+  schema?: PageSchema;
+  /** The home page: no breadcrumbs in its structured data. */
+  home?: boolean;
 }
 
-const { title, description, image, type = 'website', modified, noindex = false } = Astro.props;
+const { title, description, image, type = 'website', modified, noindex = false, heading, schema, home = false } = Astro.props;
 
 /*
  * The accent (the 10% of the palette) is the colour of the mythology the page
@@ -58,6 +64,25 @@ const canonical = Astro.props.canonical ?? new URL(path, Astro.site).href;
 const share = image
   ? { src: new URL(image.src, Astro.site).href, width: image.width, height: image.height, alt: image.alt }
   : { src: new URL(FALLBACK_IMAGE.path, Astro.site).href, width: FALLBACK_IMAGE.width, height: FALLBACK_IMAGE.height, alt: SITE_NAME };
+
+/** JSON-LD for search engines (lib/seo.ts). None on pages kept out of search. */
+const jsonLd = noindex
+  ? null
+  : scriptJson(
+      structuredData(
+        {
+          ...schema,
+          url: canonical,
+          title,
+          headline: plainText(heading ?? title),
+          description,
+          image: image ? share : null,
+          modified,
+          home,
+        },
+        Astro.site!,
+      ),
+    );
 ---
 
 <!doctype html>
@@ -107,6 +132,7 @@ const share = image
     {share.alt && <meta property="og:image:alt" content={share.alt} />}
     {modified && <meta property="article:modified_time" content={modified.slice(0, 10)} />}
     <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
+    {jsonLd && <script is:inline type="application/ld+json" set:html={jsonLd} />}
     {/*
       AdSense, live-site builds only (ADS_LIVE in lib/ads.ts). Google's tag, unchanged,
       on every page: it fills the ad slots (AdSlot.astro), runs whatever Auto

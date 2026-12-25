@@ -5,6 +5,7 @@ import { BLOG } from '@/lib/blog';
 import { NEW_TAB_NOTE } from '@/lib/content';
 import { TEACHERS } from '@/lib/docentes';
 import { LEGAL_PAGES, mythologies, sitePages } from '@/lib/menu';
+import { SOCIAL_PROFILES } from '@/lib/seo';
 import { getAllPosts, getPrimaryMenu } from '@/lib/wp';
 import PostDate from './PostDate.astro';
 
@@ -17,14 +18,8 @@ const pages = sitePages(menu);
 /** The live site's "Blog" widget listed the latest posts on every page; the footer does that now. */
 const latestPosts = posts.slice(0, 3);
 
-/**
- * The live site's "Síguenos en las redes" widget (a custom HTML widget, which
- * WPGraphQL doesn't expose). Its third link, Contacto, is under "El sitio".
- */
-const social = [
-  { network: 'instagram', label: 'Instagram', href: 'https://www.instagram.com/mitologiasdelmundo' },
-  { network: 'x', label: 'X (Twitter)', href: 'https://x.com/MitologiasMundo' },
-] as const;
+/** "Síguenos en las redes" (lib/seo.ts). The live widget's third link, Contacto, is under "El sitio". */
+const social = SOCIAL_PROFILES;
 ---
 
 <footer class="on-chrome mt-24 bg-chrome text-chrome-foreground">

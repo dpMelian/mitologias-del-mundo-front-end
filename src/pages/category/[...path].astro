@@ -39,6 +39,8 @@ const cards = pageCards(category.pageUris, entries);
   title={documentTitle(category.name)}
   description={category.description || `${cards.length} artículos de ${plainText(category.name)} en ${SITE_NAME}.`}
   image={cards.find((card) => card.image)?.image}
+  heading={category.name}
+  schema={{ type: 'CollectionPage', crumbs }}
 >
   <PageTitle title={category.name} crumbs={crumbs} width="wide">
     {category.description && <p class="mt-6 max-w-measure text-xl text-muted-foreground">{category.description}</p>}

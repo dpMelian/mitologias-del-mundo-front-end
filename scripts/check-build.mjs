@@ -16,6 +16,9 @@
 //    the live site never ships without ads and no other host loads them.
 // 6. Our own sitemap.xml lists exactly the pages built, and every page has a
 //    description, a share image and a canonical URL that is its sitemap URL.
+// 7. Every page has our structured data (lib/seo.ts): one JSON-LD graph whose
+//    page node is the canonical URL, and every JSON-LD block on it parses
+//    (WordPress content adds its own on a few pages).
 //
 // Reads WP_DOMAIN, DEPLOY_ENV (and WP_APP_PASSWORD, if set) from the
 // environment; the npm script loads .env when there is one. Run it with the
@@ -101,6 +104,7 @@ if (existsSync(join(DIST, 'sitemap.xml'))) {
     else if (canonical !== byPath.get(path)) fail(`${path} has canonical ${canonical ?? '(none)'}, not ${byPath.get(path)}.`);
     if (!/<meta name="description" content="[^"]+"/.test(html)) fail(`${path} has no meta description.`);
     if (!/<meta property="og:image" content="https:\/\/[^"]+"/.test(html)) fail(`${path} has no og:image.`);
+    checkStructuredData(path, html, canonical);
   }
 }
 
@@ -131,6 +135,25 @@ if (failures.length) {
   process.exit(1);
 }
 console.log('All build checks passed.');
+
+/** 7. Our JSON-LD graph, and every other JSON-LD block, on one page. */
+function checkStructuredData(path, html, canonical) {
+  const blocks = [...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+  const graphs = [];
+  for (const text of blocks) {
+    try {
+      const data = JSON.parse(text);
+      if (Array.isArray(data['@graph'])) graphs.push(data['@graph']);
+    } catch (error) {
+      fail(`${path} has JSON-LD that doesn't parse: ${error.message}`);
+    }
+  }
+  const ours = graphs.filter((graph) => graph.some((node) => node['@type'] === 'WebSite'));
+  if (ours.length !== 1) return fail(`${path} has ${ours.length} site JSON-LD graphs, not 1.`);
+  const page = ours[0].find((node) => node['@type'] === 'WebPage' || node['@type'] === 'CollectionPage');
+  if (!page) fail(`${path} has no WebPage in its JSON-LD.`);
+  else if (page.url !== canonical) fail(`${path} has JSON-LD url ${page.url}, not its canonical ${canonical}.`);
+}
 
 /** All page URLs in a sitemap, following sitemap indexes. */
 async function sitemapUrls(url) {
