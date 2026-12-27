@@ -8,7 +8,7 @@
 //    must never replace the live site.
 // 2. Every URL in the live WordPress sitemap has a page in dist/. Existing URLs
 //    carry the site's search ranking, so losing one is a deploy blocker.
-// 3. The home page, the search index and ads.txt (AdSense limits ads on a site
+// 3. The home page, the search index, the feed and ads.txt (AdSense limits ads on a site
 //    without it) exist.
 // 4. The WordPress application password appears nowhere in the output.
 // 5. AdSense is on every page of a production build (DEPLOY_ENV=production)
@@ -62,7 +62,7 @@ if (pages.length < MIN_PAGES) {
 }
 
 // 3. Required files.
-for (const required of ['index.html', 'pagefind/pagefind-entry.json', 'ads.txt', 'sitemap.xml', 'robots.txt', '_redirects', '_headers', '404.html']) {
+for (const required of ['index.html', 'pagefind/pagefind-entry.json', 'ads.txt', 'sitemap.xml', 'feed.xml', 'robots.txt', '_redirects', '_headers', '404.html']) {
   if (!existsSync(join(DIST, required))) fail(`Missing ${required}.`);
 }
 

@@ -91,6 +91,14 @@ export interface WPPage extends WPEntry {
 export interface WPPost extends WPEntry {
   /** Publication date in the site's time zone, e.g. `2020-11-23T00:57:47`. */
   date: string;
+  /** The same moment in UTC, e.g. `2020-11-22T23:57:47`, for the feed's `pubDate`. */
+  dateGmt: string;
+  /**
+   * WordPress's permanent id for the post (`https://mitologiasdelmundo.com/?p=1883`).
+   * The feed's `<guid>`, unchanged from the WordPress feed's, so feed readers
+   * don't list old posts again after the move.
+   */
+  guid: string;
   /** The author's display name. */
   author: string | null;
 }

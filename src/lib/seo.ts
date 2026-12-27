@@ -23,6 +23,11 @@ export function plainText(html: string): string {
   return parse(html).text.trim();
 }
 
+/** Text for XML (the sitemap and the feed), in elements or attributes. */
+export function escapeXml(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
 /** "Zeus" → "Zeus - Mitologías del mundo", as All in One SEO wrote it. */
 export function documentTitle(title: string): string {
   return `${plainText(title)} - ${SITE_NAME}`;

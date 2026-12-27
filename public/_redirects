@@ -16,6 +16,15 @@
 # The author archive: the blog has one author, and /blog/ lists every post.
 /author/* /blog/ 301
 
+# WordPress's feeds. /feed/ (and its /feed/rss2/ and /feed/atom/ forms)
+# listed the blog's posts, which /feed.xml does (src/pages/feed.xml.ts).
+# The comments feed has always been empty, so it goes there too.
+/feed/ /feed.xml 301
+/feed /feed.xml 301
+/feed/* /feed.xml 301
+/comments/feed/ /feed.xml 301
+/comments/feed /feed.xml 301
+
 # All in One SEO's sitemaps, which Search Console may still request. The
 # index itself stays at /sitemap.xml (src/pages/sitemap.xml.ts).
 /post-sitemap.xml /sitemap.xml 301

@@ -152,6 +152,8 @@ async function loadContent(): Promise<SiteContent> {
               slug
               uri
               date
+              dateGmt
+              guid
               modified
               author { node { name } }
               blocks {

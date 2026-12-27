@@ -9,6 +9,7 @@
 import type { APIRoute } from 'astro';
 import { archivedCategories } from '@/lib/archive';
 import { BLOG, isoDay, isPost } from '@/lib/blog';
+import { escapeXml } from '@/lib/seo';
 import { TEACHERS } from '@/lib/docentes';
 import { getAllCategories, getAllEntries, getFrontPage } from '@/lib/wp';
 
@@ -19,7 +20,6 @@ interface Url {
 }
 
 const latest = (dates: string[]) => dates.reduce<string | undefined>((a, b) => (!a || b > a ? b : a), undefined);
-const escapeXml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 export const GET: APIRoute = async ({ site }) => {
   const [front, entries, categories] = await Promise.all([getFrontPage(), getAllEntries(), getAllCategories()]);

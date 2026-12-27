@@ -96,6 +96,8 @@ const jsonLd = noindex
     <link rel="icon" href="/favicon-64.png" type="image/png" sizes="64x64" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
+    {/* The blog's feed (src/pages/feed.xml.ts), for feed readers that look for it on any page. */}
+    <link rel="alternate" type="application/rss+xml" title={`${SITE_NAME} » Feed`} href="/feed.xml" />
     <meta name="generator" content={Astro.generator} />
     {/* The chrome's colour, brand navy in both themes. */}
     <meta name="theme-color" content="#0b3954" />
