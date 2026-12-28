@@ -14,6 +14,8 @@
 // 5. AdSense is on every page of a production build (DEPLOY_ENV=production)
 //    and on no page of any other build (staging, previews, local builds), so
 //    the live site never ships without ads and no other host loads them.
+//    The same goes for Google Analytics, whose tag must also never be written
+//    into a page: src/scripts/analytics.ts loads it after consent.
 // 6. Our own sitemap.xml lists exactly the pages built, and every page has a
 //    description, a share image and a canonical URL that is its sitemap URL.
 // 7. Every page has our structured data (lib/seo.ts): one JSON-LD graph whose
@@ -85,6 +87,22 @@ if (production && withAds < pages.length) {
 }
 if (!production && withAds > 0) {
   fail(`${withAds} pages load AdSense, but DEPLOY_ENV is "${process.env.DEPLOY_ENV ?? ''}", not production.`);
+}
+
+// The script that loads Analytics after consent, inline or in a bundle.
+const GA_ID = 'G-74TZFD9ECC';
+const gaBundles = files.filter((f) => f.endsWith('.js') && readFileSync(f, 'utf8').includes(GA_ID)).map((f) => f.slice(DIST.length));
+let withAnalytics = 0;
+for (const file of pages) {
+  const html = readFileSync(file, 'utf8');
+  if (html.includes(GA_ID) || gaBundles.some((src) => html.includes(src))) withAnalytics++;
+  if (/<script[^>]+src="[^"]*googletagmanager\.com/.test(html)) fail(`${file} loads Google's tag without asking for consent.`);
+}
+if (production && withAnalytics < pages.length) {
+  fail(`DEPLOY_ENV is production, but ${pages.length - withAnalytics} of ${pages.length} pages have no Analytics script.`);
+}
+if (!production && withAnalytics > 0) {
+  fail(`${withAnalytics} pages load Analytics, but DEPLOY_ENV is "${process.env.DEPLOY_ENV ?? ''}", not production.`);
 }
 
 // 6. Our sitemap and each page's head.

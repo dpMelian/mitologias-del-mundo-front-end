@@ -151,6 +151,14 @@ const jsonLd = noindex
         ></script>
       )
     }
+    {/* Google Analytics, live-site builds only, and only once the reader agrees in that message. */}
+    {
+      ADS_LIVE && (
+        <script>
+          import '@/scripts/analytics';
+        </script>
+      )
+    }
   </head>
   <body>
     <Header />

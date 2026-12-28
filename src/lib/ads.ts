@@ -28,7 +28,8 @@ export const ADSENSE_CLIENT = 'ca-pub-8972849522737193';
 
 /**
  * True in builds for the live site, the only ones that load AdSense. Opt-in,
- * so a build made anywhere else can't put Google's tag on another host.
+ * so a build made anywhere else can't put Google's tag on another host. Google
+ * Analytics follows it too (lib/analytics.ts).
  */
 export const ADS_LIVE = import.meta.env.PROD && import.meta.env.DEPLOY_ENV === 'production';
 
