@@ -1,5 +1,6 @@
 ---
 import Icon from '@/components/Icon.astro';
+import { TEACHERS } from '@/lib/docentes';
 import { mythologies, mythologyOf, rootCategory, sitePages } from '@/lib/menu';
 import { getAllCategories, getPrimaryMenu } from '@/lib/wp';
 
@@ -13,7 +14,11 @@ const isCurrent = (item: { href: string }) => item.href === current;
  * panel that holds any number of them, never one entry per mythology.
  */
 const myths = mythologies(menu);
-const pages = sitePages(menu);
+/**
+ * Para docentes comes first, from code: it is a page of this build, and the
+ * live WordPress theme shares the menu, where a link to it would 404.
+ */
+const pages = [TEACHERS, ...sitePages(menu).filter((page) => page.href !== TEACHERS.href)];
 /** The mythology the current page belongs to, if any (the same one that sets the accent in Layout.astro). */
 const currentMyth = mythologyOf(current, myths, categories)?.href;
 const articleCount = new Set(myths.flatMap((m) => rootCategory(m, categories)?.pageUris ?? [])).size;

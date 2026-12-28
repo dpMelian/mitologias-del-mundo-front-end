@@ -14,7 +14,7 @@ const currentYear = new Date().getFullYear();
 
 const [menu, posts] = await Promise.all([getPrimaryMenu(), getAllPosts()]);
 const myths = mythologies(menu);
-const pages = sitePages(menu);
+const pages = sitePages(menu).filter((page) => page.href !== TEACHERS.href);
 /** The live site's "Blog" widget listed the latest posts on every page; the footer does that now. */
 const latestPosts = posts.slice(0, 3);
 
