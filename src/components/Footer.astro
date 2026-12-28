@@ -132,18 +132,19 @@ const social = SOCIAL_PROFILES;
 </footer>
 
 <script>
+  import type { ConsentWindow } from '@/types/googlefc';
+
   // Google's documented queue for its consent API: callbacks run once the
   // message's script (loaded by the AdSense tag) is ready.
-  type Googlefc = { callbackQueue: unknown[]; showRevocationMessage: () => void };
-  type TcfApi = (command: string, version: number, callback: (data: { gdprApplies?: boolean } | null, ok: boolean) => void) => void;
-  const consent = window as unknown as { googlefc?: Partial<Googlefc>; __tcfapi?: TcfApi };
+  const consent = window as unknown as ConsentWindow;
 
   const item = document.querySelector<HTMLElement>('[data-consent-item]');
   if (item) {
     const googlefc = (consent.googlefc ??= {});
     (googlefc.callbackQueue ??= []).push({
-      CONSENT_DATA_READY: () =>
-        consent.__tcfapi?.('getTCData', 2, (data, ok) => {
+      // A listener, which answers at once: TCF 2.2 retired `getTCData`, and Google's script refuses it.
+      CONSENT_API_READY: () =>
+        consent.__tcfapi?.('addEventListener', 2, (data, ok) => {
           if (ok && data?.gdprApplies) item.hidden = false;
         }),
     });
