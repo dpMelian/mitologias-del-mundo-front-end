@@ -6,9 +6,9 @@
  * library itself is loaded once, in Layout.astro.
  *
  * Renders nothing in production until the placement's unit has a slot number
- * (lib/ads.ts), and a placeholder of the reserved size everywhere else (dev,
- * staging and previews). The
- * slot is hidden without JS (ads need it) and when AdSense has no ad to show
+ * (lib/ads.ts), and a placeholder everywhere else (dev, staging and previews).
+ * Placeholders take the sizes ads commonly come in, a different one for each
+ * slot down the page, and a click on one tries the next size. The slot is hidden without JS (ads need it) and when AdSense has no ad to show
  * (`data-ad-status="unfilled"`), so a page never keeps an empty box.
  */
 import { ADSENSE_CLIENT, ADS_LIVE, AD_UNITS, type AdPlacement } from '@/lib/ads';
@@ -48,15 +48,45 @@ const formatAttrs =
           </script>
         </>
       ) : (
-        <div class="ad-preview" aria-hidden="true">
-          <span>
-            Anuncio «{placement}»
-            {unit.slot ? ` · bloque ${unit.slot}` : ' · sin bloque de anuncios todavía'}
-          </span>
-          <span>Solo en pruebas: el sitio publicado carga AdSense.</span>
+        <div class="ad-preview">
+          <button type="button" data-ad-preview>
+            <span class="font-semibold" data-ad-size>300 × 250</span>
+            <span>Anuncio de prueba «{placement}»</span>
+            <span>Pulsa para ver otro tamaño</span>
+          </button>
         </div>
       )}
     </div>
+  )
+}
+
+{
+  preview && (
+    <script>
+      // Common ad sizes in px, without a width for ads that fill the column.
+      // Real ads vary more: Google picks the size for each request.
+      const SIZES: { width?: number; height: number }[] = [
+        { width: 300, height: 250 },
+        { height: 280 },
+        { width: 300, height: 600 },
+        { width: 320, height: 100 },
+      ];
+
+      document.querySelectorAll<HTMLElement>('[data-ad-preview]').forEach((box, slot) => {
+        let current = slot % SIZES.length;
+        const show = () => {
+          const { width, height } = SIZES[current];
+          box.style.width = width ? `${width}px` : '100%';
+          box.style.height = `${height}px`;
+          box.querySelector('[data-ad-size]')!.textContent = `${width ?? 'Todo el ancho'} × ${height}`;
+        };
+        box.addEventListener('click', () => {
+          current = (current + 1) % SIZES.length;
+          show();
+        });
+        show();
+      });
+    </script>
   )
 }
 
@@ -94,7 +124,10 @@ const formatAttrs =
     }
   }
 
-  .ad-preview {
-    @apply grid place-content-center gap-1 bg-secondary-background px-4 text-center font-sans text-sm text-muted-foreground;
+  /* Centred at the top of the reserved space, like the ad in Google's `<ins>`. */
+  .ad-preview button {
+    @apply mx-auto grid max-w-full place-content-center gap-1 bg-secondary-background px-4 text-center font-sans text-sm text-muted-foreground;
+    width: 300px;
+    height: 250px;
   }
 </style>
