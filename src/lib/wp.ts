@@ -407,6 +407,19 @@ async function resolveImages(pages: WPEntry[]): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
+// Contact form
+// ---------------------------------------------------------------------------
+
+/**
+ * Where the browser posts the contact form: Contact Form 7's public endpoint.
+ * The one WordPress request made by readers, not by the build. It follows
+ * WP_DOMAIN, so it moves with WordPress.
+ */
+export function contactFormEndpoint(formId: string): string {
+  return `${WP_DOMAIN.replace(/\/+$/, '')}/wp-json/contact-form-7/v1/contact-forms/${formId}/feedback`;
+}
+
+// ---------------------------------------------------------------------------
 // Links
 // ---------------------------------------------------------------------------
 

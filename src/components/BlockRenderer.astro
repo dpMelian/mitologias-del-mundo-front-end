@@ -3,6 +3,7 @@ import { prepareContent } from '@/lib/content';
 import { wpautop } from '@/lib/wpautop';
 import type { WPBlock } from '@/types/wp';
 import AdSlot from './AdSlot.astro';
+import ContactForm from './ContactForm.astro';
 import GalleryGrid from './GalleryGrid.astro';
 
 interface Props {
@@ -84,9 +85,12 @@ const html = (content: string | null | undefined) => prepareContent(content);
           case 'fooplugins/foogallery':
             return <GalleryGrid items={block.gallery ?? []} />;
 
-          // The only shortcode is the Contact Form 7 form on /contacto/, which
-          // needs its own front-end implementation.
-          case 'core/shortcode':
+          // The only shortcode is the Contact Form 7 form on /contacto/.
+          case 'core/shortcode': {
+            const formId = block.originalContent?.match(/\[contact-form-7 [^\]]*\bid="(\d+)"/)?.[1];
+            return formId ? <ContactForm formId={formId} /> : unsupported(block);
+          }
+
           default:
             return unsupported(block);
         }

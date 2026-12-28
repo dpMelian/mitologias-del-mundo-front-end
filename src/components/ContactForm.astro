@@ -1,0 +1,131 @@
+---
+/**
+ * The contact form on /contacto/, in place of the page's Contact Form 7
+ * shortcode. WordPress still does the work: src/scripts/contact.ts posts the
+ * fields to the plugin's own endpoint, which checks the captcha (Cloudflare
+ * Turnstile, whose secret key is only in WordPress) and sends the email.
+ *
+ * The `name` of each field is the one in the WordPress form (Contacto ›
+ * Formularios de contacto) and must match it. The message is required here,
+ * though WordPress would accept an empty one.
+ *
+ * It needs JavaScript, for the captcha too, so without it readers get the
+ * site's social profiles instead.
+ */
+import { NEW_TAB_NOTE } from '@/lib/content';
+import { LEGAL_PAGES } from '@/lib/menu';
+import { SOCIAL_PROFILES } from '@/lib/seo';
+import { contactFormEndpoint } from '@/lib/wp';
+
+interface Props {
+  /** The form's id in WordPress, from the shortcode. */
+  formId: string;
+}
+
+const { formId } = Astro.props;
+
+/**
+ * Turnstile's public key for the "Contacto" widget, which the WordPress form
+ * uses too. The widget doesn't allow localhost, so a copy of this form run on
+ * someone's computer can't send. `astro dev` gets Cloudflare's test key: the
+ * captcha always passes, and WordPress rejects the message as spam.
+ */
+const TURNSTILE_SITE_KEY = import.meta.env.DEV ? '1x00000000000000000000AA' : '0x4AAAAAAHGEZtxdlDj2XbEe';
+
+const [privacy] = LEGAL_PAGES;
+
+const label = 'block font-semibold';
+const control =
+  'mt-1.5 block w-full border border-input bg-background px-3 py-2.5 text-foreground aria-invalid:border-3 aria-invalid:px-2.5 aria-invalid:py-2';
+const error = 'mt-1.5 text-base font-semibold';
+---
+
+<div data-pagefind-ignore>
+  <form
+    class="contact-form"
+    method="post"
+    action={contactFormEndpoint(formId)}
+    data-contact-form
+    data-sitekey={TURNSTILE_SITE_KEY}
+    aria-label="Formulario de contacto"
+  >
+    <input type="hidden" name="_wpcf7_unit_tag" value={`wpcf7-f${formId}-o1`} />
+
+    <div class="space-y-6">
+      <div>
+        <label class={label} for="contacto-nombre">Tu nombre</label>
+        <input class={control} id="contacto-nombre" name="your-name" type="text" autocomplete="name" maxlength="400" required aria-describedby="contacto-nombre-error" data-required="Escribe tu nombre." />
+        <p class={error} id="contacto-nombre-error" data-error hidden></p>
+      </div>
+
+      <div>
+        <label class={label} for="contacto-correo">Tu correo electrónico</label>
+        <input class={control} id="contacto-correo" name="your-email" type="email" autocomplete="email" maxlength="400" required aria-describedby="contacto-correo-error" data-required="Escribe tu correo electrónico." data-invalid="Revisa el correo: debe tener la forma nombre@ejemplo.com." />
+        <p class={error} id="contacto-correo-error" data-error hidden></p>
+      </div>
+
+      <div>
+        <label class={label} for="contacto-asunto">Asunto <span class="font-normal text-muted-foreground">(opcional)</span></label>
+        <input class={control} id="contacto-asunto" name="your-subject" type="text" maxlength="400" aria-describedby="contacto-asunto-error" />
+        <p class={error} id="contacto-asunto-error" data-error hidden></p>
+      </div>
+
+      <div>
+        <label class={label} for="contacto-mensaje">Tu mensaje</label>
+        <textarea class={control} id="contacto-mensaje" name="your-message" rows="7" maxlength="2000" required aria-describedby="contacto-mensaje-error" data-required="Escribe tu mensaje."></textarea>
+        <p class={error} id="contacto-mensaje-error" data-error hidden></p>
+      </div>
+
+      <div>
+        <div class="flex items-start gap-3">
+          <input class="mt-0.5 size-7 shrink-0 accent-(--brand) dark:scheme-dark dark:accent-(--main)" id="contacto-privacidad" name="acceptance-555" type="checkbox" value="1" required aria-describedby="contacto-privacidad-error" data-required="Marca la casilla para poder enviar el mensaje." />
+          <label for="contacto-privacidad">
+            He leído y acepto la <a href={privacy.href} target="_blank">política de privacidad<span class="sr-only"> {NEW_TAB_NOTE}</span></a>
+          </label>
+        </div>
+        <p class={error} id="contacto-privacidad-error" data-error hidden></p>
+      </div>
+
+      {/* Turnstile draws its box here (76px with its wrapper); the height is reserved so the button doesn't jump. */}
+      <div class="min-h-[76px]" data-captcha></div>
+
+      <div>
+        <p class="mb-4 border-l-4 border-main pl-4 font-semibold empty:hidden" role="alert" data-form-error></p>
+        <button
+          type="submit"
+          class="inline-flex min-h-12 items-center justify-center border border-primary bg-primary px-8 font-semibold text-primary-foreground transition-colors duration-150 ease-(--ease) hover:bg-background hover:text-foreground aria-disabled:cursor-default aria-disabled:opacity-60"
+          >Enviar</button
+        >
+      </div>
+    </div>
+  </form>
+
+  <div class="border-l-4 border-main pl-4 outline-none" tabindex="-1" data-form-sent hidden>
+    <h2>Mensaje enviado</h2>
+    <p class="mt-2">Gracias por escribirnos.</p>
+  </div>
+
+  <noscript>
+    <p>
+      El formulario necesita JavaScript. También puedes escribirnos por{' '}
+      {
+        SOCIAL_PROFILES.map((profile, i) => (
+          <Fragment>
+            {i > 0 && ' o '}
+            <a href={profile.href} target="_blank" rel="noopener">{profile.label}<span class="sr-only"> {NEW_TAB_NOTE}</span></a>{i === SOCIAL_PROFILES.length - 1 && '.'}
+          </Fragment>
+        ))
+      }
+    </p>
+  </noscript>
+</div>
+
+<script>
+  import '@/scripts/contact';
+</script>
+
+<style>
+  :global(html:not(.js)) .contact-form {
+    display: none;
+  }
+</style>
