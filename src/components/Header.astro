@@ -17,6 +17,34 @@ const pages = sitePages(menu);
 /** The mythology the current page belongs to, if any (the same one that sets the accent in Layout.astro). */
 const currentMyth = mythologyOf(current, myths, categories)?.href;
 const articleCount = new Set(myths.flatMap((m) => rootCategory(m, categories)?.pageUris ?? [])).size;
+/**
+ * The search result card (see the search modal below), in Pagefind's template
+ * syntax. A string set with `set:html`, because `astro check` would read its
+ * `{{#if}}` blocks as JSX; the page gets it unchanged.
+ */
+const RESULT_TEMPLATE = `
+        <li class="text-foreground">
+          <div class="card-stretch press group relative flex gap-4 bg-secondary-background p-3 hover:border-border">
+            {{#if meta.image}}
+            <img src="{{ meta.image | safeUrl }}" alt="" width="72" height="72" loading="lazy" decoding="async" class="size-18 shrink-0 object-cover">
+            {{/if}}
+            <div class="min-w-0">
+              <a href="{{ meta.url | default(url) | safeUrl }}" class="card-stretch-link font-serif text-lg leading-tight font-heading text-foreground underline decoration-transparent decoration-2 underline-offset-4 group-hover:decoration-main">{{ meta.title }}</a>
+              {{#if excerpt}}
+              <p class="mt-1.5 line-clamp-2 text-base leading-snug text-muted-foreground [&_mark]:bg-main/40 [&_mark]:text-foreground">{{+ excerpt +}}</p>
+              {{/if}}
+            </div>
+          </div>
+          {{#if sub_results}}
+          <ul role="list" class="mt-2 ml-5 space-y-1 border-l border-rule pl-3">
+            {{#each sub_results as sub}}
+            <li><a href="{{ sub.url | safeUrl }}" class="text-link underline underline-offset-4 hover:decoration-main hover:decoration-2">{{ sub.title }}</a></li>
+            {{/each}}
+          </ul>
+          {{/if}}
+        </li>
+      `;
+
 ---
 
 <a
@@ -172,28 +200,7 @@ const articleCount = new Set(myths.flatMap((m) => rootCategory(m, categories)?.p
   <pagefind-modal-body>
     <pagefind-summary></pagefind-summary>
     <pagefind-results max-sub-results="3">
-      <script is:inline type="text/pagefind-template">
-        <li class="text-foreground">
-          <div class="card-stretch press group relative flex gap-4 bg-secondary-background p-3 hover:border-border">
-            {{#if meta.image}}
-            <img src="{{ meta.image | safeUrl }}" alt="" width="72" height="72" loading="lazy" decoding="async" class="size-18 shrink-0 object-cover">
-            {{/if}}
-            <div class="min-w-0">
-              <a href="{{ meta.url | default(url) | safeUrl }}" class="card-stretch-link font-serif text-lg leading-tight font-heading text-foreground underline decoration-transparent decoration-2 underline-offset-4 group-hover:decoration-main">{{ meta.title }}</a>
-              {{#if excerpt}}
-              <p class="mt-1.5 line-clamp-2 text-base leading-snug text-muted-foreground [&_mark]:bg-main/40 [&_mark]:text-foreground">{{+ excerpt +}}</p>
-              {{/if}}
-            </div>
-          </div>
-          {{#if sub_results}}
-          <ul role="list" class="mt-2 ml-5 space-y-1 border-l border-rule pl-3">
-            {{#each sub_results as sub}}
-            <li><a href="{{ sub.url | safeUrl }}" class="text-link underline underline-offset-4 hover:decoration-main hover:decoration-2">{{ sub.title }}</a></li>
-            {{/each}}
-          </ul>
-          {{/if}}
-        </li>
-      </script>
+      <script is:inline type="text/pagefind-template" set:html={RESULT_TEMPLATE} />
     </pagefind-results>
   </pagefind-modal-body>
   <pagefind-modal-footer>

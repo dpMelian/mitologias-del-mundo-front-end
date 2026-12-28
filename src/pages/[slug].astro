@@ -43,7 +43,7 @@ export const getStaticPaths = (async () => {
 const { page } = Astro.props as { page: WPPage | WPPost };
 const post = isPost(page) ? page : null;
 const [categories, entries, posts, menu] = await Promise.all([getAllCategories(), getAllEntries(), getAllPosts(), getPrimaryMenu()]);
-const crumbs = post ? postCrumbs() : pageCrumbs(page, categories);
+const crumbs = isPost(page) ? postCrumbs() : pageCrumbs(page, categories);
 
 // Search results show the same image as archive cards, at thumbnail size
 // (72px square, so at least 144px for 2x screens, more for wide sources) instead
