@@ -60,20 +60,20 @@ export const AD_UNITS = {
 export type AdPlacement = keyof typeof AD_UNITS;
 
 /** Text before the first in-article ad, so it never interrupts the opening. */
-const FIRST_AD_AFTER = 350;
+const FIRST_AD_AFTER = 150;
 /** Text between in-article ads. */
-const WORDS_BETWEEN_ADS = 1000;
+const WORDS_BETWEEN_ADS = 500;
 /** Text still to come after an in-article ad, so one never sits just above the end-of-article ad. */
-const MIN_WORDS_AFTER = 300;
+const MIN_WORDS_AFTER = 150;
 /** At most this many in-article ads, however long the article. */
 const MAX_IN_ARTICLE = 3;
 
 /**
  * Indexes of the blocks to put an in-article ad before. Ads go only at a
  * section break (before an h2), once enough text has been read since the
- * start or the last ad, and only while enough text follows. Short articles
- * get none, so a two-minute myth has just the ad at its end; the longest
- * (Perseo, Jasón) get up to three.
+ * start or the last ad, and only while enough text follows. Half the articles
+ * have under 290 words, and an article under 300 gets none, just the ad at its
+ * end; the longest (Perseo, Jasón) get up to three.
  */
 export function adBreaks(blocks: WPBlock[]): Set<number> {
   const words = blocks.map(blockWords);
